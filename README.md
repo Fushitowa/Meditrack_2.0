@@ -79,6 +79,12 @@ The production output can be previewed locally with:
 npm run preview
 ```
 
+## MediTrack Control Panel
+
+On Windows, double-click `run_control_panel.bat` to open the Python desktop control panel. It provides start and stop controls for the local Supabase database, Supabase Edge Functions, and Vite frontend, plus a combined **Start all** action.
+
+The panel requires Python 3.10 or newer with Tkinter, Node.js/npm, the Supabase CLI, and Docker Desktop. The backend control runs the Supabase Edge Functions locally; the `backend/` folder currently contains project placeholders and does not have a separate API server to launch. **Start all** starts the local Supabase stack first, then the functions and frontend. The frontend is served at `http://127.0.0.1:5173`.
+
 ## Setting up Supabase
 
 MediTrack uses a Supabase project for authentication and for the profile, doctor, patient, and clinical-record tables.
