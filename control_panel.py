@@ -153,20 +153,26 @@ class ControlPanel:
         self.log.configure(yscrollcommand=scrollbar.set)
         self.log.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
-        self._append_log("Ready. Configure frontend/.env and install Supabase CLI + Docker Desktop before starting the local stack.")
+        self._append_log("Ready. Configure frontend/.env. Supabase CLI can run globally or through npx; Docker Desktop is needed for the local database.")
 
     def _refresh_tool_status(self) -> None:
-        missing = []
-        if executable("npm") is None:
-            missing.append("npm")
-        if executable("supabase") is None:
-            missing.append("Supabase CLI")
-        if executable("docker") is None:
-            missing.append("Docker")
-        if missing:
-            self.tool_status.set("Missing: " + ", ".join(missing))
+        cli = executable("supabase")
+        npx = executable("npx")
+        docker = executable("docker")
+        details = []
+        if cli:
+            details.append("Supabase CLI available")
+        elif npx:
+            details.append("Supabase CLI via npx")
         else:
-            self.tool_status.set("npm, Supabase CLI, Docker available")
+            details.append("Missing Supabase CLI and npx")
+        if docker:
+            details.append("Docker available")
+        else:
+            details.append("Docker missing (local database unavailable)")
+        if executable("npm") is None:
+            details.append("npm missing")
+        self.tool_status.set(" · ".join(details))
 
     def _append_log(self, line: str) -> None:
         self.log.configure(state="normal")
@@ -189,21 +195,36 @@ class ControlPanel:
 
     def _command(self, key: str, action: str) -> tuple[list[str] | str, Path, bool]:
         if key == "database":
-            cli = executable("supabase")
-            if not cli:
-                raise RuntimeError("Supabase CLI was not found on PATH.")
-            return [cli, "start"] if action == "start" else [cli, "stop"], ROOT, False
+            cli_action = "start" if action == "start" else "stop"
+            cli_command, use_shell = self._supabase_command(cli_action)
+            return cli_command, ROOT, use_shell
         if key == "backend":
-            cli = executable("supabase")
-            if not cli:
-                raise RuntimeError("Supabase CLI was not found on PATH.")
-            return [cli, "functions", "serve"], ROOT, False
+            cli_command, use_shell = self._supabase_command("functions", "serve")
+            return cli_command, ROOT, use_shell
         npm = executable("npm")
         if not npm:
             raise RuntimeError("npm was not found on PATH.")
         if os.name == "nt" and npm.lower().endswith((".cmd", ".bat")):
             return f'"{npm}" run dev -- --host 127.0.0.1', FRONTEND, True
         return [npm, "run", "dev", "--", "--host", "127.0.0.1"], FRONTEND, False
+
+    @staticmethod
+    def _supabase_command(*arguments: str) -> tuple[list[str] | str, bool]:
+        cli = executable("supabase")
+        if cli:
+            return [cli, *arguments], False
+
+        npx = executable("npx")
+        if not npx:
+            raise RuntimeError(
+                "Supabase CLI was not found on PATH, and npx is unavailable. "
+                "Install the Supabase CLI or Node.js/npm."
+            )
+
+        command = [npx, "--yes", "supabase@latest", *arguments]
+        if os.name == "nt" and npx.lower().endswith((".cmd", ".bat")):
+            return subprocess.list2cmdline(command), True
+        return command, False
 
     def start_service(self, key: str) -> None:
         if self.states[key] != "Stopped":
@@ -219,7 +240,7 @@ class ControlPanel:
         self._set_state(key, "Starting…")
         self._append_log(f"[{key}] Starting: {self._display_command(command)}")
         if key == "database":
-            threading.Thread(target=self._run_database_start, args=(command, cwd), daemon=True).start()
+            threading.Thread(target=self._run_database_start, args=(command, cwd, use_shell), daemon=True).start()
             return
         try:
             process = subprocess.Popen(
@@ -257,9 +278,9 @@ class ControlPanel:
         return_code = process.wait()
         self.events.put(("process_exit", key, return_code))
 
-    def _run_database_start(self, command: list[str] | str, cwd: Path) -> None:
+    def _run_database_start(self, command: list[str] | str, cwd: Path, use_shell: bool) -> None:
         try:
-            result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+            result = subprocess.run(command, cwd=cwd, shell=use_shell, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
             for line in (result.stdout + "\n" + result.stderr).splitlines():
                 if line.strip():
                     self.events.put(("log", "database", line))
@@ -275,12 +296,12 @@ class ControlPanel:
         self._set_state(key, "Stopping…")
         if key == "database":
             try:
-                command, cwd, _ = self._command(key, "stop")
+                command, cwd, use_shell = self._command(key, "stop")
             except RuntimeError as exc:
                 self._append_log(f"[database] {exc}")
                 self._set_state(key, "Running (Docker)")
                 return
-            threading.Thread(target=self._run_database_stop, args=(command, cwd), daemon=True).start()
+            threading.Thread(target=self._run_database_stop, args=(command, cwd, use_shell), daemon=True).start()
             return
         process = self.processes.get(key)
         if process is None:
@@ -308,9 +329,9 @@ class ControlPanel:
             self.events.put(("log", key, f"Could not stop cleanly: {exc}"))
         self.events.put(("process_exit", key, process.returncode if process.returncode is not None else 0))
 
-    def _run_database_stop(self, command: list[str] | str, cwd: Path) -> None:
+    def _run_database_stop(self, command: list[str] | str, cwd: Path, use_shell: bool) -> None:
         try:
-            result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+            result = subprocess.run(command, cwd=cwd, shell=use_shell, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
             for line in (result.stdout + "\n" + result.stderr).splitlines():
                 if line.strip():
                     self.events.put(("log", "database", line))

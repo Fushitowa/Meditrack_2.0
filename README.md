@@ -83,22 +83,13 @@ npm run preview
 
 On Windows, double-click `run_control_panel.bat` to open the Python desktop control panel. It provides start and stop controls for the local Supabase database, Supabase Edge Functions, and Vite frontend, plus a combined **Start all** action.
 
-The panel requires Python 3.10 or newer with Tkinter, Node.js/npm, the Supabase CLI, and Docker Desktop. The backend control runs the Supabase Edge Functions locally; the `backend/` folder currently contains project placeholders and does not have a separate API server to launch. **Start all** starts the local Supabase stack first, then the functions and frontend. The frontend is served at `http://127.0.0.1:5173`.
+The panel requires Python 3.10 or newer with Tkinter, Node.js/npm, the Supabase CLI (installed globally or run through `npx`), and Docker Desktop. The backend control runs the Supabase Edge Functions locally; the `backend/` folder currently contains project placeholders and does not have a separate API server to launch. **Start all** starts the local Supabase stack first, then the functions and frontend. The frontend is served at `http://127.0.0.1:5173`.
 
 ## Setting up Supabase
 
-MediTrack uses a Supabase project for authentication and for the profile, doctor, patient, and clinical-record tables.
+MediTrack uses Supabase for authentication, profile and doctor accounts, and its patient and clinical-record tables. The frontend URL and publishable key belong in `frontend/.env`; never put a service-role key in the frontend.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open the project's SQL Editor.
-3. Run the SQL migration files from `database/migrations/` from oldest to newest:
-
-   - `20261126220000_initial_schema.sql`
-   - `20261127153000_database_integrity.sql`
-
-4. Copy the project URL and publishable key into `frontend/.env`.
-
-The migrations create the application tables, authorization functions, row-level security policies, and timestamp behavior. Do not rerun migrations that have already been applied.
+The SQL migrations are in `supabase/migrations/`, where the Supabase CLI can track them. After signing in and linking the CLI to the project, review pending migrations with `npx supabase migration list --remote`, preview them with `npx supabase db push --dry-run --remote`, and apply them with `npx supabase db push --remote`. Do not run the SQL files manually as well as applying them through the CLI.
 
 ### Creating my first administrator
 
@@ -191,11 +182,8 @@ backend/
     services/                    Backend services
     utils/                       Backend utilities
 
-database/
-  migrations/                    Ordered Supabase database migrations
-  schema/                        Reserved for additional schema definitions
-
 supabase/
+  migrations/                    Ordered Supabase database migrations
   functions/
     create-doctor/               Doctor account creation
     complete-password-change/    First-login password completion
