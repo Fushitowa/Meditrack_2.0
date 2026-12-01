@@ -81,9 +81,9 @@ npm run preview
 
 ## MediTrack Control Panel
 
-On Windows, double-click `run_control_panel.bat` to open the Python desktop control panel. It provides start and stop controls for the local Supabase database, Supabase Edge Functions, and Vite frontend, plus a combined **Start all** action.
+On Windows, double-click `run_control_panel.bat` to open the Python desktop control panel. The hosted Supabase database and Edge Functions stay online in Supabase; the panel opens their dashboard pages and starts or stops the local Vite frontend.
 
-The panel requires Python 3.10 or newer with Tkinter, Node.js/npm, the Supabase CLI (installed globally or run through `npx`), and Docker Desktop. The backend control runs the Supabase Edge Functions locally; the `backend/` folder currently contains project placeholders and does not have a separate API server to launch. **Start all** starts the local Supabase stack first, then the functions and frontend. The frontend is served at `http://127.0.0.1:5173`.
+The panel requires Python 3.10 or newer with Tkinter and Node.js/npm. It does not require Docker. The `backend/` folder contains placeholders; hosted Supabase Edge Functions provide the backend. The frontend is served at `http://127.0.0.1:5173`.
 
 ## Setting up Supabase
 
@@ -113,10 +113,10 @@ The repository includes two Supabase Edge Functions:
 Before deploying them, I link the repository to my Supabase project:
 
 ```powershell
-supabase login
-supabase link --project-ref your-project-ref
-supabase functions deploy create-doctor
-supabase functions deploy complete-password-change
+npx supabase login
+npx supabase link --project-ref your-project-ref
+npx supabase functions deploy create-doctor
+npx supabase functions deploy complete-password-change
 ```
 
 After deployment, an administrator can create a doctor account from **Admin > Doctors**.

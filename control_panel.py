@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import threading
 import tkinter as tk
+import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 from tkinter import messagebox, ttk
@@ -23,12 +24,12 @@ class Service:
     title: str
     description: str
     start_label: str
-    stop_label: str
+    stop_label: str | None
 
 
 SERVICES = (
-    Service("database", "Database", "Local Supabase database and services", "Start database", "Stop database"),
-    Service("backend", "Backend", "Supabase Edge Functions", "Start backend", "Stop backend"),
+    Service("database", "Database", "Hosted Supabase PostgreSQL database", "Open database", None),
+    Service("backend", "Backend", "Hosted Supabase Edge Functions", "Open functions", None),
     Service("frontend", "Frontend", "Vite development server", "Start frontend", "Stop frontend"),
 )
 
@@ -45,17 +46,24 @@ def executable(name: str) -> str | None:
     return None
 
 
-def docker_executable() -> str | None:
-    """Find Docker on PATH or in the standard Docker Desktop install folder."""
-    found = executable("docker")
-    if found:
-        return found
-    if os.name == "nt":
-        program_files = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
-        bundled = program_files / "Docker" / "Docker" / "resources" / "bin" / "docker.exe"
-        if bundled.is_file():
-            return str(bundled)
+def configured_project_ref() -> str | None:
+    """Read the linked project ref, falling back to the frontend project URL."""
+    linked_ref = ROOT / "supabase" / ".temp" / "project-ref"
+    if linked_ref.is_file():
+        value = linked_ref.read_text(encoding="utf-8").strip()
+        if value:
+            return value
+
+    env_file = FRONTEND / ".env"
+    if env_file.is_file():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            if line.startswith("VITE_SUPABASE_URL="):
+                host = line.split("=", 1)[1].strip().split("//")[-1].split(".", 1)[0]
+                return host or None
     return None
+
+
+PROJECT_REF = configured_project_ref()
 
 
 class ControlPanel:
@@ -63,7 +71,11 @@ class ControlPanel:
         self.root = root
         self.events: queue.Queue[tuple[str, str, object]] = queue.Queue()
         self.processes: dict[str, subprocess.Popen[str]] = {}
-        self.states = {service.key: "Stopped" for service in SERVICES}
+        self.states = {
+            "database": "Connected" if PROJECT_REF else "Not configured",
+            "backend": "Not deployed",
+            "frontend": "Stopped",
+        }
         self.status_vars: dict[str, tk.StringVar] = {}
         self.start_buttons: dict[str, ttk.Button] = {}
         self.stop_buttons: dict[str, ttk.Button] = {}
@@ -106,8 +118,8 @@ class ControlPanel:
 
         toolbar = ttk.Frame(shell)
         toolbar.pack(fill="x", pady=(19, 13))
-        ttk.Button(toolbar, text="Start all", style="Primary.TButton", command=self.start_all).pack(side="left")
-        ttk.Button(toolbar, text="Stop all", style="Secondary.TButton", command=self.stop_all).pack(side="left", padx=(8, 0))
+        ttk.Button(toolbar, text="Start frontend", style="Primary.TButton", command=lambda: self.start_service("frontend")).pack(side="left")
+        ttk.Button(toolbar, text="Stop frontend", style="Secondary.TButton", command=lambda: self.stop_service("frontend")).pack(side="left", padx=(8, 0))
         self.tool_status = tk.StringVar(value="Checking local tools…")
         ttk.Label(toolbar, textvariable=self.tool_status, style="Subhead.TLabel").pack(side="right")
 
@@ -119,7 +131,9 @@ class ControlPanel:
             title_row = ttk.Frame(card, style="Card.TFrame")
             title_row.pack(fill="x")
             ttk.Label(title_row, text=service.title, style="CardTitle.TLabel").pack(side="left")
-            status = tk.StringVar(value="● Stopped")
+            hosted = service.key in ("database", "backend")
+            initial_state = self.states[service.key]
+            status = tk.StringVar(value=f"● {initial_state}")
             self.status_vars[service.key] = status
             status_style = f"Status.{service.key}.TLabel"
             ttk.Style().configure(status_style, background="#192629", foreground="#9cafaa", font=("Segoe UI Semibold", 9))
@@ -129,15 +143,19 @@ class ControlPanel:
             buttons.pack(fill="x")
             start = ttk.Button(buttons, text=service.start_label, style="Primary.TButton", command=lambda key=service.key: self.start_service(key))
             start.pack(side="left")
-            stop = ttk.Button(buttons, text=service.stop_label, style="Secondary.TButton", command=lambda key=service.key: self.stop_service(key))
-            stop.pack(side="left", padx=(7, 0))
-            stop.configure(state="disabled")
             self.start_buttons[service.key] = start
-            self.stop_buttons[service.key] = stop
+            if not hosted and service.stop_label:
+                stop = ttk.Button(buttons, text=service.stop_label, style="Secondary.TButton", command=lambda key=service.key: self.stop_service(key))
+                stop.pack(side="left", padx=(7, 0))
+                stop.configure(state="disabled")
+                self.stop_buttons[service.key] = stop
+
+        self.start_buttons["database"].configure(state="normal" if PROJECT_REF else "disabled")
+        self.start_buttons["backend"].configure(state="normal" if PROJECT_REF else "disabled")
 
         note = ttk.Label(
             shell,
-            text="Backend runs the Supabase Edge Functions locally. Start the database first; Start all handles this order for you.",
+            text="Database and Edge Functions run in hosted Supabase. Only the frontend runs locally, so Docker Desktop is not required.",
             style="Subhead.TLabel",
             wraplength=850,
         )
@@ -166,43 +184,15 @@ class ControlPanel:
         self.log.configure(yscrollcommand=scrollbar.set)
         self.log.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
-        self._append_log("Ready. Configure frontend/.env. Supabase CLI can run globally or through npx; Docker Desktop is needed for the local database.")
+        self._append_log("Ready. Hosted Supabase provides the database and backend; this panel runs the Vite frontend locally.")
 
     def _refresh_tool_status(self) -> None:
-        cli = executable("supabase")
-        npx = executable("npx")
-        docker = docker_executable()
-        details = []
-        if cli:
-            details.append("Supabase CLI available")
-        elif npx:
-            details.append("Supabase CLI via npx")
+        if not PROJECT_REF:
+            self.tool_status.set("Supabase project not configured")
+        elif executable("npm") is None:
+            self.tool_status.set("Supabase hosted · npm missing")
         else:
-            details.append("Missing Supabase CLI and npx")
-        if docker:
-            if self._docker_engine_running(docker):
-                details.append("Docker engine ready")
-            else:
-                details.append("Docker Desktop installed; start it")
-        else:
-            details.append("Docker missing (local database unavailable)")
-        if executable("npm") is None:
-            details.append("npm missing")
-        self.tool_status.set(" · ".join(details))
-
-    @staticmethod
-    def _docker_engine_running(docker: str) -> bool:
-        try:
-            result = subprocess.run(
-                [docker, "info", "--format", "{{.ServerVersion}}"],
-                capture_output=True,
-                text=True,
-                timeout=4,
-                check=False,
-            )
-            return result.returncode == 0
-        except (OSError, subprocess.TimeoutExpired):
-            return False
+            self.tool_status.set("Supabase hosted · npm available")
 
     def _append_log(self, line: str) -> None:
         self.log.configure(state="normal")
@@ -217,20 +207,17 @@ class ControlPanel:
 
     def _set_state(self, key: str, state: str) -> None:
         self.states[key] = state
-        color = "#78d6b3" if state in ("Running", "Running (Docker)") else "#e6bd71" if state in ("Starting…", "Stopping…") else "#9cafaa"
+        color = "#78d6b3" if state in ("Running", "Connected", "Deployed") else "#e6bd71" if state in ("Starting…", "Stopping…") else "#9cafaa"
         self.status_vars[key].set(f"● {state}")
         ttk.Style().configure(f"Status.{key}.TLabel", foreground=color)
-        self.stop_buttons[key].configure(state="normal" if state.startswith("Running") else "disabled")
-        self.start_buttons[key].configure(state="disabled" if state != "Stopped" else "normal")
+        if key in self.stop_buttons:
+            self.stop_buttons[key].configure(state="normal" if state.startswith("Running") else "disabled")
+        if key == "frontend":
+            self.start_buttons[key].configure(state="disabled" if state != "Stopped" else "normal")
+        else:
+            self.start_buttons[key].configure(state="normal" if PROJECT_REF else "disabled")
 
     def _command(self, key: str, action: str) -> tuple[list[str] | str, Path, bool]:
-        if key == "database":
-            cli_action = "start" if action == "start" else "stop"
-            cli_command, use_shell = self._supabase_command(cli_action)
-            return cli_command, ROOT, use_shell
-        if key == "backend":
-            cli_command, use_shell = self._supabase_command("functions", "serve")
-            return cli_command, ROOT, use_shell
         npm = executable("npm")
         if not npm:
             raise RuntimeError("npm was not found on PATH.")
@@ -238,55 +225,16 @@ class ControlPanel:
             return f'"{npm}" run dev -- --host 127.0.0.1', FRONTEND, True
         return [npm, "run", "dev", "--", "--host", "127.0.0.1"], FRONTEND, False
 
-    @staticmethod
-    def _runtime_environment() -> dict[str, str]:
-        environment = os.environ.copy()
-        docker = docker_executable()
-        if docker:
-            docker_folder = str(Path(docker).parent)
-            current_path = environment.get("PATH", "")
-            if docker_folder.lower() not in current_path.lower():
-                environment["PATH"] = docker_folder + os.pathsep + current_path
-        return environment
-
-    @staticmethod
-    def _supabase_command(*arguments: str) -> tuple[list[str] | str, bool]:
-        cli = executable("supabase")
-        if cli:
-            return [cli, *arguments], False
-
-        npx = executable("npx")
-        if not npx:
-            raise RuntimeError(
-                "Supabase CLI was not found on PATH, and npx is unavailable. "
-                "Install the Supabase CLI or Node.js/npm."
-            )
-
-        command = [npx, "--yes", "supabase@latest", *arguments]
-        if os.name == "nt" and npx.lower().endswith((".cmd", ".bat")):
-            return subprocess.list2cmdline(command), True
-        return command, False
-
     def start_service(self, key: str) -> None:
-        if self.states[key] != "Stopped":
+        if key in ("database", "backend"):
+            if not PROJECT_REF:
+                messagebox.showerror("Supabase not configured", "Set VITE_SUPABASE_URL in frontend/.env to open the hosted project.")
+                return
+            section = "editor" if key == "database" else "functions"
+            webbrowser.open(f"https://supabase.com/dashboard/project/{PROJECT_REF}/{section}")
+            self._append_log(f"[{key}] Opened the hosted Supabase {key} dashboard.")
             return
-        if key == "backend" and self.states["database"] not in ("Running", "Running (Docker)"):
-            docker = docker_executable()
-            if not docker:
-                messagebox.showinfo(
-                    "Docker Desktop required",
-                    "Install Docker Desktop to run the local Supabase database and backend functions.",
-                )
-            elif not self._docker_engine_running(docker):
-                messagebox.showinfo(
-                    "Start Docker Desktop",
-                    "Open Docker Desktop and wait for its engine to start, then start the local database before the backend.",
-                )
-            else:
-                messagebox.showinfo(
-                    "Start database first",
-                    "Start the local Supabase database before starting the backend functions.",
-                )
+        if self.states[key] != "Stopped":
             return
         try:
             command, cwd, use_shell = self._command(key, "start")
@@ -295,10 +243,6 @@ class ControlPanel:
             return
         self._set_state(key, "Starting…")
         self._append_log(f"[{key}] Starting: {self._display_command(command)}")
-        environment = self._runtime_environment()
-        if key == "database":
-            threading.Thread(target=self._run_database_start, args=(command, cwd, use_shell, environment), daemon=True).start()
-            return
         try:
             process = subprocess.Popen(
                 command,
@@ -311,7 +255,6 @@ class ControlPanel:
                 errors="replace",
                 bufsize=1,
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0,
-                env=environment,
             )
         except OSError as exc:
             self._set_state(key, "Stopped")
@@ -336,48 +279,13 @@ class ControlPanel:
         return_code = process.wait()
         self.events.put(("process_exit", key, return_code))
 
-    def _run_database_start(
-        self,
-        command: list[str] | str,
-        cwd: Path,
-        use_shell: bool,
-        environment: dict[str, str],
-    ) -> None:
-        try:
-            result = subprocess.run(
-                command,
-                cwd=cwd,
-                shell=use_shell,
-                env=environment,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=900,
-            )
-            for line in (result.stdout + "\n" + result.stderr).splitlines():
-                if line.strip():
-                    self.events.put(("log", "database", line))
-            self.events.put(("database_start_done", "database", result.returncode))
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            self.events.put(("log", "database", str(exc)))
-            self.events.put(("database_start_done", "database", 1))
-
     def stop_service(self, key: str) -> None:
+        if key != "frontend":
+            return
         state = self.states[key]
         if state == "Stopped" or state == "Stopping…":
             return
         self._set_state(key, "Stopping…")
-        if key == "database":
-            try:
-                command, cwd, use_shell = self._command(key, "stop")
-            except RuntimeError as exc:
-                self._append_log(f"[database] {exc}")
-                self._set_state(key, "Running (Docker)")
-                return
-            environment = self._runtime_environment()
-            threading.Thread(target=self._run_database_stop, args=(command, cwd, use_shell, environment), daemon=True).start()
-            return
         process = self.processes.get(key)
         if process is None:
             self._set_state(key, "Stopped")
@@ -404,46 +312,6 @@ class ControlPanel:
             self.events.put(("log", key, f"Could not stop cleanly: {exc}"))
         self.events.put(("process_exit", key, process.returncode if process.returncode is not None else 0))
 
-    def _run_database_stop(
-        self,
-        command: list[str] | str,
-        cwd: Path,
-        use_shell: bool,
-        environment: dict[str, str],
-    ) -> None:
-        try:
-            result = subprocess.run(
-                command,
-                cwd=cwd,
-                shell=use_shell,
-                env=environment,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=300,
-            )
-            for line in (result.stdout + "\n" + result.stderr).splitlines():
-                if line.strip():
-                    self.events.put(("log", "database", line))
-            self.events.put(("database_stop_done", "database", result.returncode))
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            self.events.put(("log", "database", str(exc)))
-            self.events.put(("database_stop_done", "database", 1))
-
-    def start_all(self) -> None:
-        if self.states["database"] == "Stopped":
-            self._start_all_after_database = True
-            self.start_service("database")
-        else:
-            self.start_service("frontend")
-            self.start_service("backend")
-
-    def stop_all(self) -> None:
-        for key in ("backend", "frontend", "database"):
-            if self.states[key] != "Stopped":
-                self.stop_service(key)
-
     def _poll_events(self) -> None:
         while True:
             try:
@@ -459,35 +327,16 @@ class ControlPanel:
                     self._append_log(f"[{key}] Process exited with code {value}.")
                 else:
                     self._append_log(f"[{key}] Stopped.")
-            elif event == "database_start_done":
-                if value == 0:
-                    self._set_state("database", "Running (Docker)")
-                    self._append_log("[database] Local Supabase stack is running.")
-                    if getattr(self, "_start_all_after_database", False):
-                        self._start_all_after_database = False
-                        self.start_service("backend")
-                        self.start_service("frontend")
-                else:
-                    self._set_state("database", "Stopped")
-                    self._append_log("[database] Failed to start. Check Docker Desktop and the Supabase CLI output above.")
-                    self._start_all_after_database = False
-            elif event == "database_stop_done":
-                if value == 0:
-                    self._set_state("database", "Stopped")
-                    self._append_log("[database] Local Supabase stack stopped.")
-                else:
-                    self._set_state("database", "Running (Docker)")
-                    self._append_log("[database] Stop failed; the local stack may still be running.")
         self.root.after(100, self._poll_events)
 
     def close(self) -> None:
         active = [key for key, state in self.states.items() if state.startswith("Running") or state == "Starting…"]
         if active and not messagebox.askyesno(
             "Close control panel?",
-            "Frontend and backend processes will stop. The Docker database will keep running. Close anyway?",
+            "The local frontend process will stop. Hosted Supabase services will stay available. Close anyway?",
         ):
             return
-        for key in ("frontend", "backend"):
+        for key in ("frontend",):
             process = self.processes.get(key)
             if process and process.poll() is None:
                 try:
