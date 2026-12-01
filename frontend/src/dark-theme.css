@@ -1,0 +1,307 @@
+:root {
+  color-scheme: dark;
+  color: #e4ece9;
+  background: #070a0b;
+  --ink: #e4ece9;
+  --muted: #98aaa5;
+  --teal: #51b9a5;
+  --teal-dark: #79d4c2;
+  --border: #202c2b;
+}
+
+body {
+  color: #e4ece9;
+  background: #070a0b;
+}
+
+.login-page,
+.auth-state-page {
+  color: #e4ece9;
+  background: #070a0b;
+}
+
+.form-panel,
+.auth-card {
+  color: #e4ece9 !important;
+  border-color: #1c2928 !important;
+  background: #0d1314 !important;
+  box-shadow: 0 18px 48px rgb(0 0 0 / 28%);
+}
+
+.form-heading h2,
+.field-label,
+.auth-password-form label {
+  color: #e4ece9 !important;
+}
+
+.form-heading p,
+.secure-note,
+.form-footer {
+  color: #98aaa5 !important;
+}
+
+.input-wrap,
+.auth-password-form input {
+  color: #e4ece9 !important;
+  border-color: #293837 !important;
+  background: #080d0e !important;
+}
+
+.input-wrap input,
+.auth-password-form input {
+  color: #e4ece9 !important;
+}
+
+.input-wrap input::placeholder,
+.auth-password-form input::placeholder {
+  color: #788b86 !important;
+}
+
+.custom-checkbox {
+  border-color: #435551 !important;
+  background: #0b1212 !important;
+}
+
+.custom-checkbox svg {
+  color: #fff !important;
+}
+
+.admin-dashboard,
+.doctor-dashboard,
+.workspace-page {
+  color: #e1eae6 !important;
+  background: #070b0c !important;
+}
+
+.admin-dashboard :is(h1, h2, h3, h4, p, span, strong, small, label, time, th, td, button, a),
+.doctor-dashboard :is(h1, h2, h3, h4, p, span, strong, small, label, time, th, td, button, a),
+.workspace-page :is(h1, h2, h3, h4, p, span, strong, small, label, time, th, td, button, a) {
+  color: #dce6e2 !important;
+}
+
+.admin-dashboard .dashboard-sidebar,
+.doctor-dashboard .doctor-sidebar,
+.workspace-page .workspace-sidebar {
+  color: #e1eae6 !important;
+  border-color: #1c2928 !important;
+  background: #0b1112 !important;
+}
+
+.dashboard-main,
+.doctor-main,
+.workspace-main,
+.dashboard-content,
+.doctor-content,
+.workspace-content {
+  background: #070b0c !important;
+}
+
+.dashboard-topbar,
+.doctor-topbar,
+.workspace-topbar,
+.admin-dashboard .panel,
+.doctor-dashboard .doctor-panel,
+.doctor-dashboard .doctor-stat-card,
+.workspace-summary article,
+.workspace-table-panel,
+.doctor-account-panel,
+.doctor-account-success,
+.sidebar-clinic,
+.doctor-workspace-card,
+.dashboard-search,
+.table-search,
+.doctor-patient-search,
+.workspace-search,
+.workspace-filter-label select,
+.patients-table-wrap,
+.workspace-preview-banner,
+.preview-notice,
+.doctor-preview-note,
+.doctor-shift {
+  color: #e1eae6 !important;
+  border-color: #202d2c !important;
+  background-color: #0d1415 !important;
+}
+
+.dashboard-topbar,
+.doctor-topbar,
+.workspace-topbar {
+  background: rgb(11 17 18 / 96%) !important;
+}
+
+.patients-table th,
+.workspace-table th {
+  color: #aabbb5 !important;
+  border-color: #202d2c !important;
+  background: #101819 !important;
+}
+
+.patients-table td,
+.workspace-table td,
+.doctor-appointment-list,
+.activity-list,
+.doctor-list {
+  color: #dce6e2 !important;
+  border-color: #1b2727 !important;
+}
+
+.dashboard-brand,
+.doctor-brand,
+.workspace-brand,
+.clinic-copy strong,
+.profile-copy strong,
+.doctor-workspace-card strong,
+.workspace-clinic strong,
+.dashboard-heading h1,
+.doctor-heading h1,
+.workspace-page-heading h1,
+.panel-heading h2,
+.doctor-panel-heading h2,
+.workspace-table-heading h2,
+.breadcrumbs strong,
+.doctor-breadcrumb strong,
+.workspace-breadcrumb strong,
+.appointment-details strong,
+.doctor-user-copy strong,
+.workspace-primary-cell strong,
+.clinic-copy span,
+.profile-copy small,
+.doctor-workspace-card small,
+.workspace-clinic small,
+.dashboard-eyebrow,
+.doctor-eyebrow,
+.workspace-eyebrow {
+  color: #e4ece9 !important;
+}
+
+.panel-heading p,
+.doctor-panel-heading p,
+.workspace-table-heading p,
+.workspace-page-heading p,
+.appointment-details small,
+.doctor-user-copy small,
+.workspace-primary-cell small,
+.metric-footnote,
+.clinic-copy small,
+.workspace-page-footer {
+  color: #98aaa5 !important;
+}
+
+.dashboard-nav-link,
+.doctor-nav-link,
+.workspace-nav-link,
+.workspace-switch,
+.admin-portal-link,
+.icon-button,
+.doctor-user-more,
+.notification-button,
+.row-menu {
+  color: #a8bab4 !important;
+}
+
+.dashboard-nav-link.active,
+.doctor-nav-link.active,
+.workspace-nav-link.active,
+.dashboard-nav-link:hover,
+.doctor-nav-link:hover,
+.workspace-nav-link:hover {
+  color: #83d9c6 !important;
+  background: #142321 !important;
+}
+
+.workspace-filter-label select,
+.workspace-search input,
+.table-search input,
+.doctor-patient-search input,
+.doctor-account-form input,
+.dashboard-search input {
+  color: #e4ece9 !important;
+  border-color: #293837 !important;
+  background: #080d0e !important;
+}
+
+.workspace-search input::placeholder,
+.table-search input::placeholder,
+.doctor-patient-search input::placeholder,
+.doctor-account-form input::placeholder {
+  color: #788b86 !important;
+}
+
+.workspace-role-label,
+.brand-admin-label,
+.doctor-brand-label,
+.metric-teal,
+.metric-lilac,
+.metric-blue,
+.metric-amber,
+.stat-green,
+.stat-purple,
+.stat-amber,
+.workspace-avatar,
+.doctor-avatar,
+.avatar {
+  background-color: #172322 !important;
+}
+
+.workspace-avatar,
+.doctor-avatar,
+.avatar,
+.clinic-avatar,
+.doctor-clinic-mark {
+  color: #c6e5db !important;
+}
+
+.status-checked-in,
+.status-in-consultation,
+.status-upcoming,
+.patient-checked-in,
+.patient-in-consultation,
+.patient-scheduled,
+.patient-completed,
+.workspace-status-success,
+.workspace-status-neutral,
+.workspace-status-attention,
+.metric-change,
+.doctor-preview-note,
+.preview-notice {
+  color: #b9d5cb !important;
+}
+
+.patient-status,
+.appointment-status,
+.doctor-availability,
+.workspace-status-success,
+.workspace-status-neutral,
+.workspace-status-attention {
+  color: #b9d5cb !important;
+}
+
+.dashboard-footer,
+.workspace-page-footer,
+.doctor-page-footer,
+.activity-footer-link,
+.workspace-table-footer {
+  border-color: #1c2928 !important;
+  color: #98aaa5 !important;
+}
+
+.workspace-table-footer button,
+.select-button {
+  color: #dce6e2 !important;
+  border-color: #293837 !important;
+  background: #111a1a !important;
+}
+
+.sign-in-button,
+.auth-sign-out,
+.primary-action,
+.doctor-account-submit,
+.workspace-sign-out {
+  color: #f5faf8 !important;
+  background: linear-gradient(100deg, #147a6b, #105e56) !important;
+}
+
+::selection {
+  color: #f5faf8;
+  background: #176f61;
+}
