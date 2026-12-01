@@ -103,7 +103,7 @@ class ControlPanel:
         root.title("MediTrack Control Panel")
         root.geometry("920x690")
         root.minsize(760, 580)
-        root.configure(bg="#101a1c")
+        root.configure(bg="#050809")
         root.protocol("WM_DELETE_WINDOW", self.close)
 
         self._configure_style()
@@ -114,18 +114,18 @@ class ControlPanel:
     def _configure_style(self) -> None:
         style = ttk.Style()
         style.theme_use("clam")
-        style.configure("TFrame", background="#101a1c")
-        style.configure("Card.TFrame", background="#192629")
-        style.configure("TLabel", background="#101a1c", foreground="#e9f2ef", font=("Segoe UI", 10))
-        style.configure("Muted.TLabel", background="#192629", foreground="#9cafaa", font=("Segoe UI", 9))
-        style.configure("CardTitle.TLabel", background="#192629", foreground="#edf7f3", font=("Segoe UI Semibold", 15))
-        style.configure("Header.TLabel", background="#101a1c", foreground="#f3faf7", font=("Segoe UI Semibold", 23))
-        style.configure("Subhead.TLabel", background="#101a1c", foreground="#9cafaa", font=("Segoe UI", 10))
-        style.configure("Status.TLabel", background="#192629", foreground="#9cafaa", font=("Segoe UI Semibold", 9))
-        style.configure("Primary.TButton", background="#198b78", foreground="#ffffff", borderwidth=0, padding=(13, 9), font=("Segoe UI Semibold", 9))
-        style.map("Primary.TButton", background=[("active", "#21a18a"), ("disabled", "#405653")])
-        style.configure("Secondary.TButton", background="#26383a", foreground="#dce8e4", borderwidth=0, padding=(12, 9), font=("Segoe UI Semibold", 9))
-        style.map("Secondary.TButton", background=[("active", "#34494a"), ("disabled", "#202c2d")])
+        style.configure("TFrame", background="#050809")
+        style.configure("Card.TFrame", background="#0b1112")
+        style.configure("TLabel", background="#050809", foreground="#edf5f2", font=("Segoe UI", 10))
+        style.configure("Muted.TLabel", background="#0b1112", foreground="#91a29d", font=("Segoe UI", 9))
+        style.configure("CardTitle.TLabel", background="#0b1112", foreground="#f1f7f4", font=("Segoe UI Semibold", 15))
+        style.configure("Header.TLabel", background="#050809", foreground="#f5faf8", font=("Segoe UI Semibold", 23))
+        style.configure("Subhead.TLabel", background="#050809", foreground="#91a29d", font=("Segoe UI", 10))
+        style.configure("Status.TLabel", background="#0b1112", foreground="#91a29d", font=("Segoe UI Semibold", 9))
+        style.configure("Primary.TButton", background="#0d6556", foreground="#ffffff", borderwidth=0, padding=(13, 9), font=("Segoe UI Semibold", 9))
+        style.map("Primary.TButton", background=[("active", "#117764"), ("disabled", "#263432")])
+        style.configure("Secondary.TButton", background="#121a1b", foreground="#dce8e4", borderwidth=0, padding=(12, 9), font=("Segoe UI Semibold", 9))
+        style.map("Secondary.TButton", background=[("active", "#1b2728"), ("disabled", "#0d1314")])
 
     def _build_interface(self) -> None:
         shell = ttk.Frame(self.root, padding=(28, 23, 28, 20))
@@ -156,7 +156,7 @@ class ControlPanel:
             status = tk.StringVar(value=f"● {initial_state}")
             self.status_vars[service.key] = status
             status_style = f"Status.{service.key}.TLabel"
-            ttk.Style().configure(status_style, background="#192629", foreground="#9cafaa", font=("Segoe UI Semibold", 9))
+            ttk.Style().configure(status_style, background="#0b1112", foreground="#91a29d", font=("Segoe UI Semibold", 9))
             ttk.Label(title_row, textvariable=status, style=status_style).pack(side="right")
             ttk.Label(card, text=service.description, style="Muted.TLabel").pack(anchor="w", pady=(5, 13))
             buttons = ttk.Frame(card, style="Card.TFrame")
@@ -186,13 +186,13 @@ class ControlPanel:
         ttk.Label(log_header, text="Activity", style="CardTitle.TLabel").pack(side="left")
         ttk.Button(log_header, text="Clear", style="Secondary.TButton", command=self.clear_log).pack(side="right")
 
-        log_frame = tk.Frame(shell, bg="#0b1214", highlightbackground="#26383a", highlightthickness=1)
+        log_frame = tk.Frame(shell, bg="#020404", highlightbackground="#182222", highlightthickness=1)
         log_frame.pack(fill="both", expand=True)
         self.log = tk.Text(
             log_frame,
-            bg="#0b1214",
-            fg="#b9cbc5",
-            insertbackground="#e9f2ef",
+            bg="#020404",
+            fg="#b9c9c3",
+            insertbackground="#edf5f2",
             relief="flat",
             wrap="word",
             font=("Cascadia Mono", 9),
