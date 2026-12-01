@@ -45,6 +45,19 @@ def executable(name: str) -> str | None:
     return None
 
 
+def docker_executable() -> str | None:
+    """Find Docker on PATH or in the standard Docker Desktop install folder."""
+    found = executable("docker")
+    if found:
+        return found
+    if os.name == "nt":
+        program_files = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+        bundled = program_files / "Docker" / "Docker" / "resources" / "bin" / "docker.exe"
+        if bundled.is_file():
+            return str(bundled)
+    return None
+
+
 class ControlPanel:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -158,7 +171,7 @@ class ControlPanel:
     def _refresh_tool_status(self) -> None:
         cli = executable("supabase")
         npx = executable("npx")
-        docker = executable("docker")
+        docker = docker_executable()
         details = []
         if cli:
             details.append("Supabase CLI available")
@@ -167,12 +180,29 @@ class ControlPanel:
         else:
             details.append("Missing Supabase CLI and npx")
         if docker:
-            details.append("Docker available")
+            if self._docker_engine_running(docker):
+                details.append("Docker engine ready")
+            else:
+                details.append("Docker Desktop installed; start it")
         else:
             details.append("Docker missing (local database unavailable)")
         if executable("npm") is None:
             details.append("npm missing")
         self.tool_status.set(" · ".join(details))
+
+    @staticmethod
+    def _docker_engine_running(docker: str) -> bool:
+        try:
+            result = subprocess.run(
+                [docker, "info", "--format", "{{.ServerVersion}}"],
+                capture_output=True,
+                text=True,
+                timeout=4,
+                check=False,
+            )
+            return result.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            return False
 
     def _append_log(self, line: str) -> None:
         self.log.configure(state="normal")
@@ -209,6 +239,17 @@ class ControlPanel:
         return [npm, "run", "dev", "--", "--host", "127.0.0.1"], FRONTEND, False
 
     @staticmethod
+    def _runtime_environment() -> dict[str, str]:
+        environment = os.environ.copy()
+        docker = docker_executable()
+        if docker:
+            docker_folder = str(Path(docker).parent)
+            current_path = environment.get("PATH", "")
+            if docker_folder.lower() not in current_path.lower():
+                environment["PATH"] = docker_folder + os.pathsep + current_path
+        return environment
+
+    @staticmethod
     def _supabase_command(*arguments: str) -> tuple[list[str] | str, bool]:
         cli = executable("supabase")
         if cli:
@@ -230,7 +271,22 @@ class ControlPanel:
         if self.states[key] != "Stopped":
             return
         if key == "backend" and self.states["database"] not in ("Running", "Running (Docker)"):
-            messagebox.showinfo("Start database first", "Start the local Supabase database before starting the backend functions.")
+            docker = docker_executable()
+            if not docker:
+                messagebox.showinfo(
+                    "Docker Desktop required",
+                    "Install Docker Desktop to run the local Supabase database and backend functions.",
+                )
+            elif not self._docker_engine_running(docker):
+                messagebox.showinfo(
+                    "Start Docker Desktop",
+                    "Open Docker Desktop and wait for its engine to start, then start the local database before the backend.",
+                )
+            else:
+                messagebox.showinfo(
+                    "Start database first",
+                    "Start the local Supabase database before starting the backend functions.",
+                )
             return
         try:
             command, cwd, use_shell = self._command(key, "start")
@@ -239,8 +295,9 @@ class ControlPanel:
             return
         self._set_state(key, "Starting…")
         self._append_log(f"[{key}] Starting: {self._display_command(command)}")
+        environment = self._runtime_environment()
         if key == "database":
-            threading.Thread(target=self._run_database_start, args=(command, cwd, use_shell), daemon=True).start()
+            threading.Thread(target=self._run_database_start, args=(command, cwd, use_shell, environment), daemon=True).start()
             return
         try:
             process = subprocess.Popen(
@@ -254,6 +311,7 @@ class ControlPanel:
                 errors="replace",
                 bufsize=1,
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0,
+                env=environment,
             )
         except OSError as exc:
             self._set_state(key, "Stopped")
@@ -278,9 +336,25 @@ class ControlPanel:
         return_code = process.wait()
         self.events.put(("process_exit", key, return_code))
 
-    def _run_database_start(self, command: list[str] | str, cwd: Path, use_shell: bool) -> None:
+    def _run_database_start(
+        self,
+        command: list[str] | str,
+        cwd: Path,
+        use_shell: bool,
+        environment: dict[str, str],
+    ) -> None:
         try:
-            result = subprocess.run(command, cwd=cwd, shell=use_shell, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+            result = subprocess.run(
+                command,
+                cwd=cwd,
+                shell=use_shell,
+                env=environment,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=900,
+            )
             for line in (result.stdout + "\n" + result.stderr).splitlines():
                 if line.strip():
                     self.events.put(("log", "database", line))
@@ -301,7 +375,8 @@ class ControlPanel:
                 self._append_log(f"[database] {exc}")
                 self._set_state(key, "Running (Docker)")
                 return
-            threading.Thread(target=self._run_database_stop, args=(command, cwd, use_shell), daemon=True).start()
+            environment = self._runtime_environment()
+            threading.Thread(target=self._run_database_stop, args=(command, cwd, use_shell, environment), daemon=True).start()
             return
         process = self.processes.get(key)
         if process is None:
@@ -329,9 +404,25 @@ class ControlPanel:
             self.events.put(("log", key, f"Could not stop cleanly: {exc}"))
         self.events.put(("process_exit", key, process.returncode if process.returncode is not None else 0))
 
-    def _run_database_stop(self, command: list[str] | str, cwd: Path, use_shell: bool) -> None:
+    def _run_database_stop(
+        self,
+        command: list[str] | str,
+        cwd: Path,
+        use_shell: bool,
+        environment: dict[str, str],
+    ) -> None:
         try:
-            result = subprocess.run(command, cwd=cwd, shell=use_shell, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+            result = subprocess.run(
+                command,
+                cwd=cwd,
+                shell=use_shell,
+                env=environment,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=300,
+            )
             for line in (result.stdout + "\n" + result.stderr).splitlines():
                 if line.strip():
                     self.events.put(("log", "database", line))
