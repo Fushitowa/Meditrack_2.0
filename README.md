@@ -81,7 +81,7 @@ npm run preview
 
 ## MediTrack Control Panel
 
-On Windows, double-click `run_control_panel.bat` to open the Python desktop control panel. The hosted Supabase database and Edge Functions stay online in Supabase; the panel opens their dashboard pages and starts or stops the local Vite frontend.
+On Windows, double-click `run_control_panel.bat` to open the Python desktop control panel. Choose **Start all** to check the hosted Supabase database and Edge Functions, then start the local Vite frontend. The database and backend stay hosted in Supabase, so Docker Desktop is not required. The individual database and backend buttons open their Supabase dashboard pages.
 
 The panel requires Python 3.10 or newer with Tkinter and Node.js/npm. It does not require Docker. The `backend/` folder contains placeholders; hosted Supabase Edge Functions provide the backend. The frontend is served at `http://127.0.0.1:5173`.
 

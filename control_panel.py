@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import threading
 import tkinter as tk
+import urllib.error
+import urllib.request
 import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +48,26 @@ def executable(name: str) -> str | None:
     return None
 
 
+def frontend_supabase_settings() -> tuple[str | None, str | None]:
+    """Read the URL and publishable key without displaying their values."""
+    env_file = FRONTEND / ".env"
+    if not env_file.is_file():
+        return None, None
+    values: dict[str, str] = {}
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        if "=" not in line or line.lstrip().startswith("#"):
+            continue
+        name, value = line.split("=", 1)
+        values[name.strip()] = value.strip().strip('"').strip("'")
+    return values.get("VITE_SUPABASE_URL"), (
+        values.get("VITE_SUPABASE_PUBLISHABLE_KEY")
+        or values.get("VITE_SUPABASE_ANON_KEY")
+    )
+
+
+SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY = frontend_supabase_settings()
+
+
 def configured_project_ref() -> str | None:
     """Read the linked project ref, falling back to the frontend project URL."""
     linked_ref = ROOT / "supabase" / ".temp" / "project-ref"
@@ -54,12 +76,9 @@ def configured_project_ref() -> str | None:
         if value:
             return value
 
-    env_file = FRONTEND / ".env"
-    if env_file.is_file():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            if line.startswith("VITE_SUPABASE_URL="):
-                host = line.split("=", 1)[1].strip().split("//")[-1].split(".", 1)[0]
-                return host or None
+    if SUPABASE_URL:
+        host = SUPABASE_URL.strip().split("//")[-1].split(".", 1)[0]
+        return host or None
     return None
 
 
@@ -72,13 +91,14 @@ class ControlPanel:
         self.events: queue.Queue[tuple[str, str, object]] = queue.Queue()
         self.processes: dict[str, subprocess.Popen[str]] = {}
         self.states = {
-            "database": "Connected" if PROJECT_REF else "Not configured",
-            "backend": "Not deployed",
+            "database": "Not checked" if PROJECT_REF else "Not configured",
+            "backend": "Not checked" if PROJECT_REF else "Not configured",
             "frontend": "Stopped",
         }
         self.status_vars: dict[str, tk.StringVar] = {}
         self.start_buttons: dict[str, ttk.Button] = {}
         self.stop_buttons: dict[str, ttk.Button] = {}
+        self.hosted_check_running = False
 
         root.title("MediTrack Control Panel")
         root.geometry("920x690")
@@ -118,7 +138,7 @@ class ControlPanel:
 
         toolbar = ttk.Frame(shell)
         toolbar.pack(fill="x", pady=(19, 13))
-        ttk.Button(toolbar, text="Start frontend", style="Primary.TButton", command=lambda: self.start_service("frontend")).pack(side="left")
+        ttk.Button(toolbar, text="Start all", style="Primary.TButton", command=self.start_all).pack(side="left")
         ttk.Button(toolbar, text="Stop frontend", style="Secondary.TButton", command=lambda: self.stop_service("frontend")).pack(side="left", padx=(8, 0))
         self.tool_status = tk.StringVar(value="Checking local tools…")
         ttk.Label(toolbar, textvariable=self.tool_status, style="Subhead.TLabel").pack(side="right")
@@ -155,7 +175,7 @@ class ControlPanel:
 
         note = ttk.Label(
             shell,
-            text="Database and Edge Functions run in hosted Supabase. Only the frontend runs locally, so Docker Desktop is not required.",
+            text="Start all checks the hosted Supabase database and Edge Functions, then starts the Vite frontend. Docker Desktop is not required.",
             style="Subhead.TLabel",
             wraplength=850,
         )
@@ -187,8 +207,8 @@ class ControlPanel:
         self._append_log("Ready. Hosted Supabase provides the database and backend; this panel runs the Vite frontend locally.")
 
     def _refresh_tool_status(self) -> None:
-        if not PROJECT_REF:
-            self.tool_status.set("Supabase project not configured")
+        if not SUPABASE_URL or not SUPABASE_PUBLISHABLE_KEY:
+            self.tool_status.set("Supabase URL or publishable key missing in frontend/.env")
         elif executable("npm") is None:
             self.tool_status.set("Supabase hosted · npm missing")
         else:
@@ -207,7 +227,7 @@ class ControlPanel:
 
     def _set_state(self, key: str, state: str) -> None:
         self.states[key] = state
-        color = "#78d6b3" if state in ("Running", "Connected", "Deployed") else "#e6bd71" if state in ("Starting…", "Stopping…") else "#9cafaa"
+        color = "#78d6b3" if state in ("Running", "Connected", "Deployed") else "#e6bd71" if state in ("Starting…", "Stopping…", "Checking…") else "#f08a8a" if state in ("Unavailable", "Check failed") else "#9cafaa"
         self.status_vars[key].set(f"● {state}")
         ttk.Style().configure(f"Status.{key}.TLabel", foreground=color)
         if key in self.stop_buttons:
@@ -265,6 +285,80 @@ class ControlPanel:
         threading.Thread(target=self._read_process, args=(key, process), daemon=True).start()
         if key == "frontend":
             self._append_log("[frontend] Open http://127.0.0.1:5173 when Vite is ready.")
+
+    def start_all(self) -> None:
+        """Check hosted Supabase services, then start the local frontend."""
+        if self.hosted_check_running:
+            return
+        if not SUPABASE_URL or not SUPABASE_PUBLISHABLE_KEY:
+            messagebox.showerror(
+                "Supabase not configured",
+                "Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in frontend/.env, then restart the control panel.",
+            )
+            return
+        if not PROJECT_REF:
+            messagebox.showerror("Supabase not configured", "The Supabase project reference could not be determined.")
+            return
+        self.hosted_check_running = True
+        self._set_state("database", "Checking…")
+        self._set_state("backend", "Checking…")
+        self._append_log("[supabase] Checking hosted database and Edge Functions…")
+        threading.Thread(target=self._check_hosted_services, daemon=True).start()
+
+    def _check_hosted_services(self) -> None:
+        headers = {
+            "apikey": SUPABASE_PUBLISHABLE_KEY or "",
+            "Authorization": f"Bearer {SUPABASE_PUBLISHABLE_KEY or ''}",
+        }
+        results: dict[str, tuple[bool, str]] = {}
+        base_url = (SUPABASE_URL or "").rstrip("/")
+
+        try:
+            request = urllib.request.Request(
+                f"{base_url}/rest/v1/profiles?select=id&limit=0",
+                headers=headers,
+                method="GET",
+            )
+            with urllib.request.urlopen(request, timeout=12) as response:
+                if response.status == 200:
+                    results["database"] = (True, "Connected")
+                else:
+                    results["database"] = (False, f"HTTP {response.status}")
+        except urllib.error.HTTPError as exc:
+            results["database"] = (False, f"HTTP {exc.code}")
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            results["database"] = (False, str(exc.reason if isinstance(exc, urllib.error.URLError) else exc))
+
+        function_errors: list[str] = []
+        for function_name in ("create-doctor", "complete-password-change"):
+            try:
+                request = urllib.request.Request(
+                    f"{base_url}/functions/v1/{function_name}",
+                    headers={"apikey": SUPABASE_PUBLISHABLE_KEY or ""},
+                    method="GET",
+                )
+                with urllib.request.urlopen(request, timeout=12) as response:
+                    status = response.status
+            except urllib.error.HTTPError as exc:
+                status = exc.code
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                function_errors.append(f"{function_name}: {exc.reason if isinstance(exc, urllib.error.URLError) else exc}")
+                continue
+
+            # The handlers return 405 to GET; the gateway may return 401 first
+            # when it requires a signed-in user's JWT. Neither request mutates data.
+            if status in (401, 405):
+                continue
+            if status == 404:
+                function_errors.append(f"{function_name} is not deployed (HTTP 404)")
+            else:
+                function_errors.append(f"{function_name} returned HTTP {status}, expected 401 or 405")
+
+        if function_errors:
+            results["backend"] = (False, "; ".join(function_errors))
+        else:
+            results["backend"] = (True, "Deployed")
+        self.events.put(("hosted_check_done", "supabase", results))
 
     @staticmethod
     def _display_command(command: list[str] | str) -> str:
@@ -327,6 +421,24 @@ class ControlPanel:
                     self._append_log(f"[{key}] Process exited with code {value}.")
                 else:
                     self._append_log(f"[{key}] Stopped.")
+            elif event == "hosted_check_done":
+                self.hosted_check_running = False
+                results = value
+                if not isinstance(results, dict):
+                    continue
+                for service_key in ("database", "backend"):
+                    ok, detail = results[service_key]
+                    self._set_state(service_key, "Connected" if service_key == "database" and ok else "Deployed" if ok else "Unavailable")
+                    if ok:
+                        self._append_log(f"[{service_key}] Hosted Supabase service is ready.")
+                    else:
+                        self._append_log(f"[{service_key}] Check failed: {detail}")
+                failures = [f"{key}: {detail}" for key, (ok, detail) in results.items() if not ok]
+                if failures:
+                    messagebox.showerror("Supabase check failed", "Could not start all services.\n\n" + "\n".join(failures))
+                else:
+                    self._append_log("[all] Hosted database and backend are ready; starting the frontend.")
+                    self.start_service("frontend")
         self.root.after(100, self._poll_events)
 
     def close(self) -> None:
