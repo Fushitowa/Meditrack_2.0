@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { SignOutButton } from "../../auth/AuthRoutes";
 import { useAuth } from "../../auth/AuthProvider";
-import "./DoctorDashboard.css";
+import "../../assets/styles/DoctorDashboard.css";
 import { appointments as previewAppointments, patients as previewPatients } from "../../data/previewData";
 
 type IconName = "overview" | "calendar" | "patients" | "records" | "search" | "arrow";

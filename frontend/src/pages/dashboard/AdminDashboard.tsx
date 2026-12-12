@@ -8,7 +8,7 @@ import {
   patients,
   recentActivity as activity,
 } from "../../data/previewData";
-import "./AdminDashboard.css";
+import "../../assets/styles/AdminDashboard.css";
 
 type IconName =
   | "overview"

@@ -13,7 +13,7 @@ import {
   type Patient,
 } from "../../data/previewData";
 import DoctorManagementPanel from "../../modules/admin/DoctorManagementPanel";
-import "./WorkspaceSectionPage.css";
+import "../../assets/styles/WorkspaceSectionPage.css";
 
 export type PortalRole = "admin" | "doctor";
 export type PortalSection = "patients" | "doctors" | "appointments" | "records" | "access";
