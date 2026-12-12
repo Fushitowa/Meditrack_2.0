@@ -2,11 +2,11 @@ import { useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider } from "../auth/AuthProvider";
 import { HomeRedirect, RequireRole } from "../auth/AuthRoutes";
-import ChangePasswordPage from "../modules/authentication/ChangePasswordPage";
-import LoginPage from "../modules/authentication/LoginPage";
-import WorkspaceSectionPage, { type PortalRole, type PortalSection } from "../modules/portal/WorkspaceSectionPage";
-import AdminDashboard from "../modules/dashboard/AdminDashboard";
-import DoctorDashboard from "../modules/doctors/DoctorDashboard";
+import ChangePasswordPage from "../pages/authentication/ChangePasswordPage";
+import LoginPage from "../pages/authentication/LoginPage";
+import WorkspaceSectionPage, { type PortalRole, type PortalSection } from "../pages/portal/WorkspaceSectionPage";
+import AdminDashboard from "../pages/dashboard/AdminDashboard";
+import DoctorDashboard from "../pages/doctors/DoctorDashboard";
 
 const routeTitles: Record<string, string> = {
   "/login": "Sign in",

@@ -12,7 +12,7 @@ import {
   type Doctor,
   type Patient,
 } from "../../data/previewData";
-import DoctorManagementPanel from "../admin/DoctorManagementPanel";
+import DoctorManagementPanel from "../../modules/admin/DoctorManagementPanel";
 import "./WorkspaceSectionPage.css";
 
 export type PortalRole = "admin" | "doctor";
