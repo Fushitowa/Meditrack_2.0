@@ -283,11 +283,6 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
           <span className="workspace-role-label">{isAdmin ? "ADMIN" : "DOCTOR"}</span>
         </Link>
 
-        <div className="workspace-clinic">
-          <span className="workspace-clinic-mark">NC</span>
-          <span><strong>Northstar Clinic</strong><small>{isAdmin ? "Admin workspace" : "Doctor workspace"}</small></span>
-        </div>
-
         <nav className="workspace-navigation" aria-label={isAdmin ? "Admin portal" : "Doctor portal"}>
           <span className="workspace-nav-label">{isAdmin ? "WORKSPACE" : "MY WORKSPACE"}</span>
           {navigation.map((item) => (

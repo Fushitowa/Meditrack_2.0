@@ -97,11 +97,6 @@ function DoctorDashboard() {
           <span className="doctor-brand-label">DOCTOR</span>
         </Link>
 
-        <div className="doctor-workspace-card">
-          <span className="doctor-clinic-mark">NC</span>
-          <span><strong>Northstar Clinic</strong><small>Doctor workspace</small></span>
-        </div>
-
         <nav className="doctor-nav" aria-label="Doctor portal">
           <span className="doctor-nav-label">MY WORKSPACE</span>
           {navigation.map((item) => (

@@ -110,15 +110,6 @@ function AdminDashboard() {
           <span className="brand-admin-label">ADMIN</span>
         </Link>
 
-        <div className="sidebar-clinic">
-          <span className="clinic-avatar">NC</span>
-          <span className="clinic-copy">
-            <strong>Northstar Clinic</strong>
-            <span>Workspace</span>
-          </span>
-          <span className="clinic-switch" aria-hidden="true">⌄</span>
-        </div>
-
         <Link aria-label="Manage doctor accounts" className="portal-switch-link" to="/admin/doctors" title="Manage doctor accounts">
           <Icon name="doctors" />
           <span>Manage doctor accounts</span>
