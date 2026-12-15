@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { roleHome } from "../../auth/AuthRoutes";
 import { useAuth } from "../../auth/AuthProvider";
+import type { UserRole } from "../../auth/AuthProvider";
 
 function BrandMark() {
   return (
@@ -48,6 +49,7 @@ function LoginPage() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [selectedRole, setSelectedRole] = useState<"admin" | "doctor" | null>(null);
   const { signIn, signOut, session, profile, loading, error: authError } = useAuth();
   const navigate = useNavigate();
 
@@ -65,6 +67,10 @@ function LoginPage() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
+    if (!selectedRole) {
+      setFormError("Choose whether you are signing in as an administrator or a doctor.");
+      return;
+    }
     setSubmitting(true);
     const formData = new FormData(event.currentTarget);
     const email = String(formData.get("email") ?? "");
@@ -74,6 +80,14 @@ function LoginPage() {
       if (signedInProfile.role === "staff") {
         await signOut();
         throw new Error("This account does not have access to a MediTrack workspace.");
+      }
+      if (signedInProfile.role !== selectedRole) {
+        await signOut();
+        throw new Error(
+          selectedRole === "admin"
+            ? "This account is registered as a doctor account. Choose Doctor login."
+            : "This account is registered as an administrator account. Choose Admin login.",
+        );
       }
       navigate(
         user.app_metadata.must_change_password === true
@@ -181,6 +195,25 @@ function LoginPage() {
 
           <form className="login-form" onSubmit={handleSubmit}>
             {visibleError && <p className="auth-form-error" role="alert">{visibleError}</p>}
+            <fieldset className="login-role-selector">
+              <legend>Sign in as</legend>
+              <div className="login-role-options">
+                {(["doctor", "admin"] as UserRole[]).filter((role) => role !== "staff").map((role) => (
+                  <button
+                    aria-pressed={selectedRole === role}
+                    className={selectedRole === role ? "login-role-option active" : "login-role-option"}
+                    key={role}
+                    onClick={() => {
+                      setSelectedRole(role);
+                      setFormError(null);
+                    }}
+                    type="button"
+                  >
+                    {role === "doctor" ? "Doctor" : "Administrator"}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <label className="field-label" htmlFor="email">
               Work email
             </label>

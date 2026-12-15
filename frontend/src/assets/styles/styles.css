@@ -359,6 +359,55 @@ input:focus-visible {
   flex-direction: column;
 }
 
+.login-role-selector {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.login-role-selector legend {
+  margin-bottom: 9px;
+  color: #344544;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.login-role-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #f7faf8;
+}
+
+.login-role-option {
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  color: #71817d;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.login-role-option:hover {
+  color: var(--teal-dark);
+  background: #edf5f1;
+}
+
+.login-role-option.active {
+  color: #fff;
+  background: linear-gradient(100deg, #177f73, #126c65);
+  box-shadow: 0 4px 10px rgb(18 108 101 / 14%);
+}
+
 .field-label {
   margin-bottom: 9px;
   color: #344544;
