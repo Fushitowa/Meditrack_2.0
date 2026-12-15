@@ -18,6 +18,7 @@ from tkinter import messagebox, ttk
 
 ROOT = Path(__file__).resolve().parent
 FRONTEND = ROOT / "frontend"
+PATIENT_PORTAL = ROOT / "patient-portal"
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,7 @@ SERVICES = (
     Service("database", "Database", "Hosted Supabase PostgreSQL database", "Open database", None),
     Service("backend", "Backend", "Hosted Supabase Edge Functions", "Open functions", None),
     Service("frontend", "Frontend", "Vite development server", "Start frontend", "Stop frontend"),
+    Service("patient", "Patient portal", "Public appointment app on port 5174", "Start patient portal", "Stop patient portal"),
 )
 
 
@@ -94,6 +96,7 @@ class ControlPanel:
             "database": "Not checked" if PROJECT_REF else "Not configured",
             "backend": "Not checked" if PROJECT_REF else "Not configured",
             "frontend": "Stopped",
+            "patient": "Stopped",
         }
         self.status_vars: dict[str, tk.StringVar] = {}
         self.start_buttons: dict[str, ttk.Button] = {}
@@ -139,7 +142,7 @@ class ControlPanel:
         toolbar = ttk.Frame(shell)
         toolbar.pack(fill="x", pady=(19, 13))
         ttk.Button(toolbar, text="Start all", style="Primary.TButton", command=self.start_all).pack(side="left")
-        ttk.Button(toolbar, text="Stop frontend", style="Secondary.TButton", command=lambda: self.stop_service("frontend")).pack(side="left", padx=(8, 0))
+        ttk.Button(toolbar, text="Stop frontends", style="Secondary.TButton", command=lambda: (self.stop_service("frontend"), self.stop_service("patient"))).pack(side="left", padx=(8, 0))
         self.tool_status = tk.StringVar(value="Checking local tools…")
         ttk.Label(toolbar, textvariable=self.tool_status, style="Subhead.TLabel").pack(side="right")
 
@@ -147,7 +150,7 @@ class ControlPanel:
         cards.pack(fill="x")
         for service in SERVICES:
             card = ttk.Frame(cards, style="Card.TFrame", padding=(17, 15, 17, 15))
-            card.pack(side="left", fill="both", expand=True, padx=(0 if service.key == "database" else 7, 0 if service.key == "frontend" else 7))
+            card.pack(side="left", fill="both", expand=True, padx=(0 if service.key == "database" else 7, 0))
             title_row = ttk.Frame(card, style="Card.TFrame")
             title_row.pack(fill="x")
             ttk.Label(title_row, text=service.title, style="CardTitle.TLabel").pack(side="left")
@@ -175,7 +178,7 @@ class ControlPanel:
 
         note = ttk.Label(
             shell,
-            text="Start all checks the hosted Supabase database and Edge Functions, then starts the Vite frontend. Docker Desktop is not required.",
+            text="Start all checks hosted Supabase, then starts the staff portal on 5173 and public patient portal on 5174. Docker Desktop is not required.",
             style="Subhead.TLabel",
             wraplength=850,
         )
@@ -232,7 +235,7 @@ class ControlPanel:
         ttk.Style().configure(f"Status.{key}.TLabel", foreground=color)
         if key in self.stop_buttons:
             self.stop_buttons[key].configure(state="normal" if state.startswith("Running") else "disabled")
-        if key == "frontend":
+        if key in ("frontend", "patient"):
             self.start_buttons[key].configure(state="disabled" if state != "Stopped" else "normal")
         else:
             self.start_buttons[key].configure(state="normal" if PROJECT_REF else "disabled")
@@ -241,9 +244,10 @@ class ControlPanel:
         npm = executable("npm")
         if not npm:
             raise RuntimeError("npm was not found on PATH.")
+        cwd = PATIENT_PORTAL if key == "patient" else FRONTEND
         if os.name == "nt" and npm.lower().endswith((".cmd", ".bat")):
-            return f'"{npm}" run dev -- --host 127.0.0.1', FRONTEND, True
-        return [npm, "run", "dev", "--", "--host", "127.0.0.1"], FRONTEND, False
+            return f'"{npm}" run dev -- --host 127.0.0.1', cwd, True
+        return [npm, "run", "dev", "--", "--host", "127.0.0.1"], cwd, False
 
     def start_service(self, key: str) -> None:
         if key in ("database", "backend"):
@@ -285,6 +289,8 @@ class ControlPanel:
         threading.Thread(target=self._read_process, args=(key, process), daemon=True).start()
         if key == "frontend":
             self._append_log("[frontend] Open http://127.0.0.1:5173 when Vite is ready.")
+        if key == "patient":
+            self._append_log("[patient] Open http://127.0.0.1:5174 when Vite is ready.")
 
     def start_all(self) -> None:
         """Check hosted Supabase services, then start the local frontend."""
@@ -330,7 +336,7 @@ class ControlPanel:
             results["database"] = (False, str(exc.reason if isinstance(exc, urllib.error.URLError) else exc))
 
         function_errors: list[str] = []
-        for function_name in ("create-doctor", "complete-password-change"):
+        for function_name in ("create-doctor", "complete-password-change", "list-public-doctors", "book-appointment"):
             try:
                 request = urllib.request.Request(
                     f"{base_url}/functions/v1/{function_name}",
@@ -374,7 +380,7 @@ class ControlPanel:
         self.events.put(("process_exit", key, return_code))
 
     def stop_service(self, key: str) -> None:
-        if key != "frontend":
+        if key not in ("frontend", "patient"):
             return
         state = self.states[key]
         if state == "Stopped" or state == "Stopping…":
@@ -439,16 +445,17 @@ class ControlPanel:
                 else:
                     self._append_log("[all] Hosted database and backend are ready; starting the frontend.")
                     self.start_service("frontend")
+                    self.start_service("patient")
         self.root.after(100, self._poll_events)
 
     def close(self) -> None:
         active = [key for key, state in self.states.items() if state.startswith("Running") or state == "Starting…"]
         if active and not messagebox.askyesno(
             "Close control panel?",
-            "The local frontend process will stop. Hosted Supabase services will stay available. Close anyway?",
+            "The local frontend processes will stop. Hosted Supabase services will stay available. Close anyway?",
         ):
             return
-        for key in ("frontend",):
+        for key in ("frontend", "patient"):
             process = self.processes.get(key)
             if process and process.poll() is None:
                 try:

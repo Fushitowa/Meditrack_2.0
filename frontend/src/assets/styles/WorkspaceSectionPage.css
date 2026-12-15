@@ -426,6 +426,71 @@
   gap: 15px;
 }
 
+.appointment-management {
+  overflow: hidden;
+}
+
+.appointment-refresh {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #dde7e3;
+  border-radius: 7px;
+  color: #53635f;
+  background: #fff;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.appointment-error {
+  margin: 0 18px 12px;
+}
+
+.appointment-table td small {
+  display: block;
+  margin-top: 4px;
+  color: #899691;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.appointment-status-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: #577068;
+  background: #eef4f1;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.status-confirmed {
+  color: #397666;
+  background: #e6f3ed;
+}
+
+.status-cancelled {
+  color: #9a5c57;
+  background: #f7ecea;
+}
+
+.status-completed {
+  color: #60758a;
+  background: #edf2f7;
+}
+
+.appointment-status-select {
+  height: 32px;
+  max-width: 112px;
+  padding: 0 7px;
+  border: 1px solid #dde7e3;
+  border-radius: 7px;
+  color: #53635f;
+  background: #fff;
+  font-size: 9px;
+}
+
 .doctor-account-panel {
   padding: 18px;
   border: 1px solid #e9eeec;

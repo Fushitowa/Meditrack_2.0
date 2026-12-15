@@ -85,6 +85,36 @@ On Windows, double-click `run_control_panel.bat` to open the Python desktop cont
 
 The panel requires Python 3.10 or newer with Tkinter and Node.js/npm. It does not require Docker. The `backend/` folder contains placeholders; hosted Supabase Edge Functions provide the backend. The frontend is served at `http://127.0.0.1:5173`.
 
+## Public patient appointment portal
+
+The patient portal is a separate Vite app in `patient-portal/`. It does not use Supabase Auth or create patient accounts.
+
+1. Create `patient-portal/.env` using `patient-portal/.env.example`:
+
+   ```text
+   VITE_SUPABASE_URL=your-supabase-project-url
+   VITE_SUPABASE_ANON_KEY=your-supabase-publishable-key
+   ```
+
+2. Install and start it independently:
+
+   ```powershell
+   cd patient-portal
+   npm install
+   npm run dev
+   ```
+
+It runs at `http://127.0.0.1:5174`. The staff app remains at `http://127.0.0.1:5173`.
+
+The public app calls `list-public-doctors` and `book-appointment`. Those functions use the Supabase service role only on the server and do not return private doctor contact or license data. Anonymous users receive no RLS read/write access to `appointments`, patients, doctors, or clinical records.
+
+After applying the migrations, deploy the public functions:
+
+```powershell
+npx supabase functions deploy list-public-doctors --no-verify-jwt
+npx supabase functions deploy book-appointment --no-verify-jwt
+```
+
 ## Setting up Supabase
 
 MediTrack uses Supabase for authentication, profile and doctor accounts, and its patient and clinical-record tables. The frontend URL and publishable key belong in `frontend/.env`; never put a service-role key in the frontend.

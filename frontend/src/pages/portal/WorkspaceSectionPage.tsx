@@ -13,6 +13,7 @@ import {
   type Patient,
 } from "../../data/previewData";
 import DoctorManagementPanel from "../../modules/admin/DoctorManagementPanel";
+import AppointmentManagementPanel from "../../modules/admin/AppointmentManagementPanel";
 import "../../assets/styles/WorkspaceSectionPage.css";
 
 export type PortalRole = "admin" | "doctor";
@@ -340,6 +341,8 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
 
           {isAdmin && section === "doctors" ? (
             <DoctorManagementPanel />
+          ) : section === "appointments" ? (
+            <AppointmentManagementPanel />
           ) : (
             <>
               <div className="workspace-preview-banner">
@@ -385,7 +388,7 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
                   <table className="workspace-table">
                     <thead>
                       <tr>
-                        <th>{section === "appointments" ? "Patient" : section === "records" ? "Patient / Record" : section === "access" ? "Role" : section === "doctors" ? "Doctor" : "Patient"}</th>
+                        <th>{section === "records" ? "Patient / Record" : section === "access" ? "Role" : section === "doctors" ? "Doctor" : "Patient"}</th>
                         {definition.columns.map((column) => <th key={column}>{column}</th>)}
                         <th>Status</th>
                       </tr>
