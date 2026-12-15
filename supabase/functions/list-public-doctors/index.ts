@@ -3,7 +3,9 @@ import { corsHeaders, jsonResponse, optionsResponse } from "../_shared/http.ts";
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return optionsResponse();
-  if (request.method !== "GET") return jsonResponse({ error: "Method not allowed." }, 405);
+  if (request.method !== "GET" && request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed." }, 405);
+  }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
