@@ -16,8 +16,22 @@ export interface UserProfile {
   id: string;
   email: string;
   fullName: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
   role: UserRole;
   specialty: string | null;
+  avatarPath: string | null;
+  avatarUrl: string | null;
+}
+
+export interface DoctorProfileUpdate {
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  specialty: string;
+  avatarFile?: File | null;
+  removeAvatar?: boolean;
 }
 
 interface AuthContextValue {
@@ -27,6 +41,7 @@ interface AuthContextValue {
   error: string | null;
   signIn: (email: string, password: string) => Promise<{ user: User; profile: UserProfile }>;
   signOut: () => Promise<void>;
+  updateDoctorProfile: (details: DoctorProfileUpdate) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -40,7 +55,8 @@ function isUserRole(value: unknown): value is UserRole {
 }
 
 async function loadProfile(userId: string): Promise<UserProfile> {
-  const { data, error } = await getSupabaseClient()
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase
     .from("profiles")
     .select("id, email, full_name, role")
     .eq("id", userId)
@@ -55,6 +71,29 @@ async function loadProfile(userId: string): Promise<UserProfile> {
     || !isUserRole(data.role)
   ) {
     throw new Error("This account has no valid MediTrack profile. Contact your administrator.");
+  }
+
+  const nameParts = data.full_name.trim().split(/\s+/).filter(Boolean);
+  let firstName = nameParts[0] ?? "";
+  let middleName = nameParts.length > 2 ? nameParts.slice(1, -1).join(" ") : "";
+  let lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : "";
+  let avatarPath: string | null = null;
+  const { data: details } = await supabase
+    .from("profiles")
+    .select("first_name, middle_name, last_name, avatar_path")
+    .eq("id", userId)
+    .maybeSingle();
+  if (details) {
+    firstName = details.first_name || firstName;
+    middleName = details.middle_name || "";
+    lastName = details.last_name || lastName;
+    avatarPath = details.avatar_path || null;
+  }
+
+  let avatarUrl: string | null = null;
+  if (avatarPath) {
+    const { data: signedAvatar } = await supabase.storage.from("doctor-avatars").createSignedUrl(avatarPath, 60 * 60);
+    avatarUrl = signedAvatar?.signedUrl ?? null;
   }
 
   let specialty: string | null = null;
@@ -75,8 +114,13 @@ async function loadProfile(userId: string): Promise<UserProfile> {
     id: data.id,
     email: data.email,
     fullName: data.full_name,
+    firstName,
+    middleName,
+    lastName,
     role: data.role,
     specialty,
+    avatarPath,
+    avatarUrl,
   };
 }
 
@@ -181,9 +225,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (signOutError) throw signOutError;
   }, []);
 
+  const updateDoctorProfile = useCallback(async (details: DoctorProfileUpdate) => {
+    const current = profile;
+    if (!current || current.role !== "doctor") throw new Error("A signed-in doctor profile is required.");
+    const supabase = getSupabaseClient();
+    const firstName = details.firstName.trim();
+    const middleName = details.middleName.trim();
+    const lastName = details.lastName.trim();
+    const specialty = details.specialty.trim();
+    const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
+    let avatarPath = details.removeAvatar ? null : current.avatarPath;
+
+    if (details.avatarFile) {
+      const extension = details.avatarFile.type === "image/png" ? "png" : details.avatarFile.type === "image/webp" ? "webp" : "jpg";
+      avatarPath = `${current.id}/avatar.${extension}`;
+      const { error: uploadError } = await supabase.storage.from("doctor-avatars").upload(avatarPath, details.avatarFile, {
+        cacheControl: "3600",
+        contentType: details.avatarFile.type,
+        upsert: true,
+      });
+      if (uploadError) {
+        if (uploadError.message.toLowerCase().includes("bucket not found")) {
+          throw new Error("Profile photo storage isn’t configured in Supabase yet. Apply the pending doctor profile migration, then try again.");
+        }
+        throw uploadError;
+      }
+    }
+
+    const { error: updateError } = await supabase.rpc("update_own_doctor_profile", {
+      p_first_name: firstName,
+      p_middle_name: middleName,
+      p_last_name: lastName,
+      p_specialty: specialty,
+      p_avatar_path: avatarPath,
+    });
+    if (updateError) {
+      if (/update_own_doctor_profile|function .* does not exist|schema cache/i.test(updateError.message)) {
+        throw new Error("Doctor profile updates aren’t configured in Supabase yet. Apply the pending doctor profile migrations, then try again.");
+      }
+      throw updateError;
+    }
+
+    if (current.avatarPath && current.avatarPath !== avatarPath) {
+      await supabase.storage.from("doctor-avatars").remove([current.avatarPath]);
+    }
+    let avatarUrl: string | null = null;
+    if (avatarPath) {
+      const { data: signedAvatar } = await supabase.storage.from("doctor-avatars").createSignedUrl(avatarPath, 60 * 60);
+      avatarUrl = signedAvatar?.signedUrl ?? null;
+    }
+    setProfile((loaded) => loaded?.role === "doctor"
+      ? { ...loaded, fullName, firstName, middleName, lastName, specialty, avatarPath, avatarUrl }
+      : loaded);
+  }, [profile]);
+
   const value = useMemo(
-    () => ({ session, profile, loading, error, signIn, signOut }),
-    [session, profile, loading, error, signIn, signOut],
+    () => ({ session, profile, loading, error, signIn, signOut, updateDoctorProfile }),
+    [session, profile, loading, error, signIn, signOut, updateDoctorProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

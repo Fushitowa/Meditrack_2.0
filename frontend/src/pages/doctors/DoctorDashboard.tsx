@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { SignOutButton } from "../../auth/AuthRoutes";
 import { useAuth } from "../../auth/AuthProvider";
@@ -57,7 +57,18 @@ function DoctorDashboard() {
   const [patientSearch, setPatientSearch] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("meditrack-doctor-sidebar-collapsed") === "true");
   const { pathname } = useLocation();
-  const { profile } = useAuth();
+  const { profile, updateDoctorProfile } = useAuth();
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [profileFirstNameDraft, setProfileFirstNameDraft] = useState(profile?.firstName ?? "");
+  const [profileMiddleNameDraft, setProfileMiddleNameDraft] = useState(profile?.middleName ?? "");
+  const [profileLastNameDraft, setProfileLastNameDraft] = useState(profile?.lastName ?? "");
+  const [profileSpecialtyDraft, setProfileSpecialtyDraft] = useState(profile?.specialty ?? "");
+  const [profilePhotoFile, setProfilePhotoFile] = useState<File | null>(null);
+  const [removeProfilePhoto, setRemoveProfilePhoto] = useState(false);
+  const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(profile?.avatarUrl ?? null);
+  const [profileSaveError, setProfileSaveError] = useState<string | null>(null);
+  const [profileSaving, setProfileSaving] = useState(false);
   const doctorName = profile?.fullName || "Doctor";
   const doctorSpecialty = profile?.specialty || "Clinician";
   const doctorInitials = doctorName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
@@ -73,6 +84,15 @@ function DoctorDashboard() {
     month: "long",
     day: "numeric",
   }).format(new Date()).toUpperCase();
+  useEffect(() => {
+    if (!profilePhotoFile) {
+      setProfilePhotoPreview(removeProfilePhoto ? null : profile?.avatarUrl ?? null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(profilePhotoFile);
+    setProfilePhotoPreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [profilePhotoFile, profile?.avatarUrl, removeProfilePhoto]);
   const visibleAppointments = appointments.filter((appointment) =>
     `${appointment.patient} ${appointment.reason} ${appointment.patientId}`
       .toLowerCase()
@@ -82,6 +102,30 @@ function DoctorDashboard() {
     .filter((patient) => `${patient.name} ${patient.id} ${patient.condition}`
       .toLowerCase()
       .includes(patientSearch.toLowerCase()));
+
+  async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProfileSaving(true);
+    setProfileSaveError(null);
+    try {
+      await updateDoctorProfile({
+        firstName: profileFirstNameDraft,
+        middleName: profileMiddleNameDraft,
+        lastName: profileLastNameDraft,
+        specialty: profileSpecialtyDraft,
+        avatarFile: profilePhotoFile,
+        removeAvatar: removeProfilePhoto,
+      });
+      setProfilePhotoFile(null);
+      setRemoveProfilePhoto(false);
+      setProfileEditorOpen(false);
+      setProfileMenuOpen(false);
+    } catch (saveError) {
+      setProfileSaveError(saveError instanceof Error ? saveError.message : "Unable to update your profile.");
+    } finally {
+      setProfileSaving(false);
+    }
+  }
 
   return (
     <div className="doctor-dashboard">
@@ -134,22 +178,98 @@ function DoctorDashboard() {
         </nav>
 
         <div className="doctor-sidebar-bottom">
-          <div aria-label="Admin access is restricted" className="admin-portal-link" title="Admin access is restricted">
-            <Icon name="overview" />
-            <span><strong>Admin access</strong><small>Administrators only</small></span>
-          </div>
+          <SignOutButton className="doctor-sidebar-sign-out" />
         </div>
+
       </aside>
 
       <main className="doctor-main">
         <header className="doctor-topbar">
           <div className="doctor-breadcrumb"><span>Doctor workspace</span><span>/</span><strong>{activeSection}</strong></div>
-          <div className="doctor-user doctor-header-user">
-            <span className="doctor-avatar doctor-avatar-teal">{doctorInitials}</span>
-            <span className="doctor-user-copy"><strong>{doctorName}</strong><small>{doctorSpecialty}</small></span>
-            <SignOutButton className="doctor-user-more" />
+          <div className="doctor-profile-menu">
+            <button
+              aria-expanded={profileMenuOpen}
+              aria-haspopup="menu"
+              className="doctor-user doctor-header-user doctor-header-profile"
+              onClick={() => setProfileMenuOpen((open) => !open)}
+              type="button"
+            >
+              <span className="doctor-avatar doctor-avatar-teal">{profile?.avatarUrl ? <img alt="" src={profile.avatarUrl} /> : doctorInitials}</span>
+              <span className="doctor-user-copy"><strong>{doctorName}</strong><small>{doctorSpecialty}</small></span>
+              <svg aria-hidden="true" className={profileMenuOpen ? "profile-chevron is-open" : "profile-chevron"} fill="none" viewBox="0 0 20 20"><path d="m5 7.5 5 5 5-5" /></svg>
+            </button>
+            {profileMenuOpen && (
+              <div className="doctor-profile-dropdown" role="menu">
+                <div className="doctor-profile-dropdown-summary"><strong>{doctorName}</strong><small>{profile?.email}</small></div>
+                <button
+                  onClick={() => {
+                    setProfileFirstNameDraft(profile?.firstName ?? "");
+                    setProfileMiddleNameDraft(profile?.middleName ?? "");
+                    setProfileLastNameDraft(profile?.lastName ?? "");
+                    setProfileSpecialtyDraft(doctorSpecialty);
+                    setProfilePhotoFile(null);
+                    setRemoveProfilePhoto(false);
+                    setProfileSaveError(null);
+                    setProfileMenuOpen(false);
+                    setProfileEditorOpen(true);
+                  }}
+                  role="menuitem"
+                  type="button"
+                >
+                  <span aria-hidden="true">✎</span> Edit profile
+                </button>
+              </div>
+            )}
           </div>
         </header>
+
+        {profileEditorOpen && (
+          <div className="doctor-profile-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget) setProfileEditorOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape") setProfileEditorOpen(false); }}>
+            <section aria-labelledby="doctor-profile-modal-title" aria-modal="true" className="doctor-profile-modal" role="dialog">
+              <header className="doctor-profile-modal-heading">
+                <div><span className="doctor-eyebrow">ACCOUNT SETTINGS</span><h2 id="doctor-profile-modal-title">Edit profile</h2><p>Update how your information appears in the doctor workspace.</p></div>
+                <button aria-label="Close edit profile" className="doctor-profile-close" onClick={() => setProfileEditorOpen(false)} type="button">×</button>
+              </header>
+              <form className="doctor-profile-form" onSubmit={(event) => void handleProfileSave(event)}>
+                <div className="doctor-profile-photo-field">
+                  <span className="doctor-profile-photo-preview">{profilePhotoPreview ? <img alt="Profile preview" src={profilePhotoPreview} /> : doctorInitials}</span>
+                  <div><strong>Profile picture</strong><small>PNG, JPG, or WEBP · Up to 5 MB</small><div className="doctor-profile-photo-actions"><label className="doctor-profile-upload" htmlFor="doctor-profile-photo">{profilePhotoPreview ? "Change photo" : "Add photo"}</label>{profilePhotoPreview && <button onClick={() => { setProfilePhotoFile(null); setRemoveProfilePhoto(true); }} type="button">Remove</button>}</div></div>
+                  <input
+                    accept="image/png,image/jpeg,image/webp"
+                    className="doctor-profile-file-input"
+                    id="doctor-profile-photo"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null;
+                      if (!file) return;
+                      if (!new Set(["image/png", "image/jpeg", "image/webp"]).has(file.type)) {
+                        setProfileSaveError("Choose a PNG, JPG, or WEBP image.");
+                        event.target.value = "";
+                        return;
+                      }
+                      if (file.size > 5 * 1024 * 1024) {
+                        setProfileSaveError("Choose an image smaller than 5 MB.");
+                        event.target.value = "";
+                        return;
+                      }
+                      setProfileSaveError(null);
+                      setRemoveProfilePhoto(false);
+                      setProfilePhotoFile(file);
+                    }}
+                    type="file"
+                  />
+                </div>
+                <div className="doctor-profile-name-grid">
+                  <label>First name<input autoComplete="given-name" autoFocus maxLength={80} onChange={(event) => setProfileFirstNameDraft(event.target.value)} required value={profileFirstNameDraft} /></label>
+                  <label>Middle name<input autoComplete="additional-name" maxLength={80} onChange={(event) => setProfileMiddleNameDraft(event.target.value)} value={profileMiddleNameDraft} /></label>
+                  <label>Last name<input autoComplete="family-name" maxLength={80} onChange={(event) => setProfileLastNameDraft(event.target.value)} required value={profileLastNameDraft} /></label>
+                </div>
+                <label>Specialty<input maxLength={120} minLength={2} onChange={(event) => setProfileSpecialtyDraft(event.target.value)} required value={profileSpecialtyDraft} /></label>
+                {profileSaveError && <p className="doctor-profile-error" role="alert">{profileSaveError}</p>}
+                <div className="doctor-profile-form-actions"><button className="doctor-profile-cancel" onClick={() => setProfileEditorOpen(false)} type="button">Cancel</button><button className="doctor-profile-save" disabled={profileSaving} type="submit">{profileSaving ? "Saving…" : "Save changes"}</button></div>
+              </form>
+            </section>
+          </div>
+        )}
 
         <div className="doctor-content">
           <section className="doctor-heading" id="doctor-overview">

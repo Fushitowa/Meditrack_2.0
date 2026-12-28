@@ -323,20 +323,15 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
         </nav>
 
         <div className="workspace-sidebar-bottom">
-          {isAdmin ? (
+          {isAdmin && (
             <Link aria-label="Manage doctor accounts" className="workspace-switch" to="/admin/doctors">
               <WorkspaceIconView name="doctors" />
               <span>Manage doctor accounts</span>
               <WorkspaceIconView name="arrow" />
             </Link>
-          ) : (
-            <div aria-label="Admin access is restricted" className="workspace-switch">
-              <WorkspaceIconView name="overview" />
-              <span>Admin access · Admins only</span>
-            </div>
           )}
           <div className="workspace-user">
-            <span className={`workspace-avatar ${isAdmin ? "avatar-teal" : "avatar-blue"}`}>{profileInitials}</span>
+            <span className={`workspace-avatar ${isAdmin ? "avatar-teal" : "avatar-blue"}`}>{!isAdmin && profile?.avatarUrl ? <img alt="" src={profile.avatarUrl} /> : profileInitials}</span>
             <span><strong>{profileName}</strong><small>{profileLabel}</small></span>
             <SignOutButton className="workspace-sign-out" />
           </div>
