@@ -138,18 +138,17 @@ function DoctorDashboard() {
             <Icon name="overview" />
             <span><strong>Admin access</strong><small>Administrators only</small></span>
           </div>
-          <div className="doctor-user">
-            <span className="doctor-avatar doctor-avatar-teal">{doctorInitials}</span>
-            <span className="doctor-user-copy"><strong>{doctorName}</strong><small>{doctorSpecialty}</small></span>
-            <SignOutButton className="doctor-user-more" />
-            <span className="doctor-user-more" aria-hidden="true">···</span>
-          </div>
         </div>
       </aside>
 
       <main className="doctor-main">
         <header className="doctor-topbar">
           <div className="doctor-breadcrumb"><span>Doctor workspace</span><span>/</span><strong>{activeSection}</strong></div>
+          <div className="doctor-user doctor-header-user">
+            <span className="doctor-avatar doctor-avatar-teal">{doctorInitials}</span>
+            <span className="doctor-user-copy"><strong>{doctorName}</strong><small>{doctorSpecialty}</small></span>
+            <SignOutButton className="doctor-user-more" />
+          </div>
         </header>
 
         <div className="doctor-content">
