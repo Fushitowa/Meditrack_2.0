@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { getFunctionErrorMessage } from "../../auth/doctorAccountFunctions";
 import { getSupabaseClient } from "../../config/supabase";
+import { DOCTOR_SPECIALTIES } from "../../data/doctorSpecialties";
 
 interface DoctorAccount {
   id: string;
@@ -24,7 +25,7 @@ interface DoctorSpecialtyRecord {
 
 interface DoctorAccountForm {
   fullName: string;
-  specialty: string;
+  specialties: string[];
   email: string;
   password: string;
   confirmPassword: string;
@@ -32,7 +33,7 @@ interface DoctorAccountForm {
 
 const emptyForm: DoctorAccountForm = {
   fullName: "",
-  specialty: "",
+  specialties: [],
   email: "",
   password: "",
   confirmPassword: "",
@@ -60,6 +61,7 @@ function DoctorManagementPanel({
   const [directoryLoading, setDirectoryLoading] = useState(true);
   const [directoryError, setDirectoryError] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [specialtySearch, setSpecialtySearch] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [createdMessage, setCreatedMessage] = useState<string | null>(null);
@@ -127,6 +129,10 @@ function DoctorManagementPanel({
       return matchesSearch && matchesSpecialty;
     });
   }, [doctors, search, specialtyFilter]);
+  const visibleSpecialties = useMemo(
+    () => DOCTOR_SPECIALTIES.filter((specialty) => specialty.toLowerCase().includes(specialtySearch.trim().toLowerCase())),
+    [specialtySearch],
+  );
 
   function updateForm(field: keyof DoctorAccountForm, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -139,6 +145,10 @@ function DoctorManagementPanel({
       setFormError("The temporary passwords do not match.");
       return;
     }
+    if (form.specialties.length === 0) {
+      setFormError("Select at least one specialty.");
+      return;
+    }
     if (form.password.length < 12 || new TextEncoder().encode(form.password).length > 72) {
       setFormError("Use a temporary password of at least 12 characters and no more than 72 UTF-8 bytes.");
       return;
@@ -149,7 +159,7 @@ function DoctorManagementPanel({
       const { error } = await getSupabaseClient().functions.invoke("create-doctor", {
         body: {
           fullName: form.fullName.trim(),
-          specialty: form.specialty.trim(),
+          specialty: form.specialties.join(", "),
           email: form.email.trim().toLowerCase(),
           password: form.password,
         },
@@ -242,11 +252,21 @@ function DoctorManagementPanel({
           <section aria-labelledby="admin-create-doctor-title" aria-modal="true" className="admin-create-doctor-modal" role="dialog">
             <header className="admin-create-doctor-heading"><div><span className="workspace-eyebrow">PROVIDER TEAM</span><h2 id="admin-create-doctor-title">Add doctor</h2><p>Create a secure doctor account for your clinic.</p></div><button aria-label="Close add doctor" disabled={submitting} onClick={() => onCreateOpenChange(false)} type="button">×</button></header>
             <form className="admin-create-doctor-form" onSubmit={(event) => void handleCreateDoctor(event)}>
-              <label>Full name<input autoComplete="name" maxLength={120} required value={form.fullName} onChange={(event) => updateForm("fullName", event.target.value)} /></label>
-              <label>Specialty or specialties<input autoComplete="organization-title" maxLength={120} placeholder="e.g. Cardiology, Internal Medicine" required value={form.specialty} onChange={(event) => updateForm("specialty", event.target.value)} /></label>
+              <label className="admin-create-doctor-fullname">Full name<input autoComplete="name" maxLength={120} required value={form.fullName} onChange={(event) => updateForm("fullName", event.target.value)} /></label>
               <label>Work email<input autoComplete="email" required type="email" value={form.email} onChange={(event) => updateForm("email", event.target.value)} /></label>
               <label>Temporary password<input autoComplete="new-password" maxLength={72} minLength={12} required type="password" value={form.password} onChange={(event) => updateForm("password", event.target.value)} /></label>
               <label>Confirm temporary password<input autoComplete="new-password" maxLength={72} minLength={12} required type="password" value={form.confirmPassword} onChange={(event) => updateForm("confirmPassword", event.target.value)} /></label>
+              <div className="admin-create-doctor-specialty-picker">
+                <div className="admin-create-doctor-specialty-heading"><div><strong>Specialty or specialties</strong><small>Choose all that apply</small></div><span>{form.specialties.length} selected</span></div>
+                <label className="admin-create-doctor-specialty-search"><span aria-hidden="true">⌕</span><input aria-label="Search specialties" onChange={(event) => setSpecialtySearch(event.target.value)} placeholder="Search specialties" value={specialtySearch} /></label>
+                <div aria-label="Choose doctor specialties" className="admin-create-doctor-specialty-options" role="group">
+                  {visibleSpecialties.map((specialty) => {
+                    const checked = form.specialties.includes(specialty);
+                    return <label className="admin-create-doctor-specialty-option" key={specialty}><input checked={checked} onChange={() => setForm((current) => ({ ...current, specialties: checked ? current.specialties.filter((item) => item !== specialty) : [...current.specialties, specialty] }))} type="checkbox" /><span>{specialty}</span></label>;
+                  })}
+                  {visibleSpecialties.length === 0 && <p className="admin-create-doctor-specialty-empty">No specialties match that search.</p>}
+                </div>
+              </div>
               {formError && <p className="admin-create-doctor-error" role="alert">{formError}</p>}
               <footer><button className="admin-create-doctor-cancel" disabled={submitting} onClick={() => onCreateOpenChange(false)} type="button">Cancel</button><button className="admin-create-doctor-submit" disabled={submitting} type="submit">{submitting ? "Creating account…" : "Create doctor account"}</button></footer>
             </form>

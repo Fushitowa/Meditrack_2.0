@@ -78,7 +78,7 @@ Deno.serve(async (request) => {
   ).values()];
   const email = requestBody.email.trim().toLowerCase();
   const password = requestBody.password;
-  if (!fullName || fullName.length > 120 || !specialties.length || specialty.length > 120 || specialties.some((item) => item.length > 120)) {
+  if (!fullName || fullName.length > 120 || !specialties.length || specialties.some((item) => item.length > 120)) {
     return jsonResponse({ error: "Enter a name and specialty of 1–120 characters." }, 400);
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
