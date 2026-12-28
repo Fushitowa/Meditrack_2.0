@@ -133,45 +133,6 @@ function LoginPage() {
             </p>
           </div>
 
-          <div className="care-card" aria-hidden="true">
-            <div className="care-card-top">
-              <span className="care-icon">
-                <svg viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M3 12h4l2.2-6 4.1 12 2.2-6H21"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="1.8"
-                  />
-                </svg>
-              </span>
-              <span className="care-card-label">YOUR CLINIC, IN SYNC</span>
-              <span className="online-indicator" />
-            </div>
-            <div className="care-card-title">Care that keeps moving</div>
-            <div className="care-card-caption">
-              <span className="avatar-stack">
-                <span>DR</span>
-                <span>AM</span>
-                <span>+</span>
-              </span>
-              <span>One team. One clear picture.</span>
-            </div>
-            <div className="care-wave">
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-            </div>
-          </div>
         </div>
         <div className="welcome-footer">
           <span>Thoughtful tools for better care.</span>

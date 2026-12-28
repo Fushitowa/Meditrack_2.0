@@ -89,7 +89,6 @@ function getNavigation(role: PortalRole): NavItem[] {
       { title: "Doctors", to: "/admin/doctors", icon: "doctors" },
       { title: "Appointments", to: "/admin/appointments", icon: "appointments" },
       { title: "Clinical records", to: "/admin/records", icon: "records" },
-      { title: "Roles & permissions", to: "/admin/access", icon: "access" },
     ];
   }
 
