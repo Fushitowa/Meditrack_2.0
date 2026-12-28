@@ -150,14 +150,6 @@ function DoctorDashboard() {
       <main className="doctor-main">
         <header className="doctor-topbar">
           <div className="doctor-breadcrumb"><span>Doctor workspace</span><span>/</span><strong>{activeSection}</strong></div>
-          <div className="doctor-topbar-right">
-            <label className="doctor-global-search">
-              <Icon name="search" />
-              <input aria-label="Search patients and appointments" placeholder="Search patients..." />
-            </label>
-            <span className="doctor-topbar-date"><Icon name="calendar" /> {today}</span>
-            <span className="doctor-avatar doctor-avatar-teal topbar-doctor-avatar" aria-label={doctorName}>{doctorInitials}</span>
-          </div>
         </header>
 
         <div className="doctor-content">

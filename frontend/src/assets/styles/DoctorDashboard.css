@@ -1200,16 +1200,19 @@
 .doctor-sidebar .doctor-brand-label { display: none; }
 .doctor-sidebar.is-collapsed { width: 84px; flex-basis: 84px; padding-right: 10px; padding-left: 10px; }
 .doctor-sidebar.is-collapsed .doctor-brand { justify-content: flex-start; padding: 0; }
+.doctor-sidebar { transition: width 180ms ease, flex-basis 180ms ease; }
+.doctor-sidebar.is-collapsed .doctor-brand-mark { width: 30px; height: 30px; border-radius: 9px; }
 .doctor-sidebar.is-collapsed .doctor-brand > span:not(.doctor-brand-mark),
 .doctor-sidebar.is-collapsed .doctor-nav-label,
 .doctor-sidebar.is-collapsed .doctor-nav-link > span,
 .doctor-sidebar.is-collapsed .admin-portal-link > span,
 .doctor-sidebar.is-collapsed .doctor-user-copy,
 .doctor-sidebar.is-collapsed .doctor-user-more { display: none; }
-.doctor-sidebar.is-collapsed .doctor-nav { align-items: center; }
-.doctor-sidebar.is-collapsed .doctor-nav-link { width: 44px; justify-content: center; padding: 0; }
+.doctor-sidebar.is-collapsed .doctor-nav { align-items: center; gap: 7px; }
+.doctor-sidebar.is-collapsed .doctor-nav-link { width: 44px; min-height: 44px; justify-content: center; padding: 0; border-radius: 12px; }
 .doctor-sidebar.is-collapsed .doctor-nav-link.active::before { left: -10px; }
-.doctor-sidebar.is-collapsed .doctor-sidebar-toggle { top: 18px; right: 10px; width: 27px; height: 27px; }
+.doctor-sidebar.is-collapsed .doctor-sidebar-toggle { top: 18px; right: 10px; width: 30px; height: 30px; }
+.doctor-sidebar-toggle svg { width: 20px; height: 20px; }
 .doctor-sidebar.is-collapsed .admin-portal-link { justify-content: center; padding: 10px 0; }
 .doctor-sidebar.is-collapsed .doctor-user { justify-content: center; }
 

@@ -1126,16 +1126,19 @@
 .workspace-doctor .workspace-role-label { display: none; }
 .workspace-doctor .workspace-sidebar.is-collapsed { width: 84px; flex-basis: 84px; align-items: stretch; padding-right: 10px; padding-left: 10px; }
 .workspace-doctor .workspace-sidebar.is-collapsed .workspace-brand { justify-content: flex-start; padding: 0; }
+.workspace-doctor .workspace-sidebar { transition: width 180ms ease, flex-basis 180ms ease; }
+.workspace-doctor .workspace-sidebar.is-collapsed .workspace-brand-mark { width: 30px; height: 30px; border-radius: 9px; }
 .workspace-doctor .workspace-sidebar.is-collapsed .workspace-brand > span:not(.workspace-brand-mark),
 .workspace-doctor .workspace-sidebar.is-collapsed .workspace-nav-label,
 .workspace-doctor .workspace-sidebar.is-collapsed .workspace-nav-link > span,
 .workspace-doctor .workspace-sidebar.is-collapsed .workspace-switch > span,
 .workspace-doctor .workspace-sidebar.is-collapsed .workspace-user > span:nth-child(2),
 .workspace-doctor .workspace-sidebar.is-collapsed .workspace-sign-out { display: none; }
-.workspace-doctor .workspace-sidebar.is-collapsed .workspace-navigation { align-items: center; }
-.workspace-doctor .workspace-sidebar.is-collapsed .workspace-nav-link { width: 44px; justify-content: center; padding: 0; }
+.workspace-doctor .workspace-sidebar.is-collapsed .workspace-navigation { align-items: center; gap: 7px; }
+.workspace-doctor .workspace-sidebar.is-collapsed .workspace-nav-link { width: 44px; min-height: 44px; justify-content: center; padding: 0; border-radius: 12px; }
 .workspace-doctor .workspace-sidebar.is-collapsed .workspace-nav-link.active::before { left: -10px; }
-.workspace-doctor .workspace-sidebar.is-collapsed .workspace-sidebar-toggle { top: 18px; right: 10px; width: 27px; height: 27px; }
+.workspace-doctor .workspace-sidebar.is-collapsed .workspace-sidebar-toggle { top: 18px; right: 10px; width: 30px; height: 30px; }
+.workspace-sidebar-toggle svg { width: 20px; height: 20px; }
 .workspace-doctor .workspace-sidebar.is-collapsed .workspace-switch { width: 44px; justify-content: center; margin-right: auto; margin-left: auto; padding: 0; }
 .workspace-doctor .workspace-sidebar.is-collapsed .workspace-user { justify-content: center; }
 
