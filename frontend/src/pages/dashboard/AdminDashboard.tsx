@@ -68,7 +68,10 @@ function initialsClass(color: string) {
 
 function AdminDashboard() {
   const [patientSearch, setPatientSearch] = useState("");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("meditrack-workspace-sidebar-collapsed") === "true");
   const { profile } = useAuth();
+  const adminName = profile?.fullName || "Clinic Admin";
+  const adminInitials = adminName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "CA";
   const visiblePatients = patients.filter((patient) =>
     `${patient.name} ${patient.id} ${patient.doctor}`
       .toLowerCase()
@@ -97,7 +100,7 @@ function AdminDashboard() {
 
   return (
     <div className="admin-dashboard">
-      <aside className="dashboard-sidebar">
+      <aside className={`dashboard-sidebar${sidebarCollapsed ? " is-collapsed" : ""}`}>
         <Link className="dashboard-brand" to="/admin" aria-label="MediTrack dashboard">
           <span className="dashboard-brand-mark" aria-hidden="true">
             <svg viewBox="0 0 40 40" fill="none">
@@ -110,11 +113,20 @@ function AdminDashboard() {
           <span className="brand-admin-label">ADMIN</span>
         </Link>
 
-        <Link aria-label="Manage doctor accounts" className="portal-switch-link" to="/admin/doctors" title="Manage doctor accounts">
-          <Icon name="doctors" />
-          <span>Manage doctor accounts</span>
-          <Icon name="arrow" />
-        </Link>
+        <button
+          aria-expanded={!sidebarCollapsed}
+          aria-label={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+          className="dashboard-sidebar-toggle"
+          onClick={() => setSidebarCollapsed((current) => {
+            const next = !current;
+            localStorage.setItem("meditrack-workspace-sidebar-collapsed", String(next));
+            return next;
+          })}
+          title={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+          type="button"
+        >
+          <svg aria-hidden="true" fill="none" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="17" rx="2.5" /><path d="M9 4v16m8-12-4 4 4 4" className={sidebarCollapsed ? "toggle-arrow-expanded" : ""} /></svg>
+        </button>
 
         <nav className="dashboard-nav" aria-label="Admin portal">
           <span className="nav-section-label">WORKSPACE</span>
@@ -135,36 +147,16 @@ function AdminDashboard() {
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="sidebar-help">
-            <span className="help-mark">?</span>
-            <span><strong>Need a hand?</strong><small>Visit our help center</small></span>
-            <Icon name="arrow" />
-          </div>
-          <div className="sidebar-profile">
-            <span className="person-avatar avatar-teal">CA</span>
-            <span className="profile-copy"><strong>{profile?.fullName || "Clinic Admin"}</strong><small>Administrator</small></span>
-            <SignOutButton className="profile-sign-out" />
-          </div>
+          <SignOutButton className="admin-sidebar-sign-out" />
         </div>
       </aside>
 
       <main className="dashboard-main">
         <header className="dashboard-topbar">
           <div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>Overview</strong></div>
-          <div className="topbar-actions">
-            <label className="global-search">
-              <Icon name="search" />
-              <input aria-label="Search MediTrack" placeholder="Search anything..." />
-              <kbd>⌘ K</kbd>
-            </label>
-            <span className="topbar-divider" />
-            <button className="icon-button notification-button" type="button" aria-label="Notifications">
-              <svg aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" viewBox="0 0 24 24">
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
-              </svg>
-              <span />
-            </button>
-            <span className="topbar-date"><Icon name="calendar" /> {today}</span>
+          <div className="admin-header-profile">
+            <span className="person-avatar avatar-teal">{adminInitials}</span>
+            <span><strong>{adminName}</strong><small>Administrator</small></span>
           </div>
         </header>
 

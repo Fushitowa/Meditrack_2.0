@@ -227,7 +227,7 @@ function initialsClass(color: string) {
 function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: PortalSection }) {
   const location = useLocation();
   const [query, setQuery] = useState("");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("meditrack-doctor-sidebar-collapsed") === "true");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("meditrack-workspace-sidebar-collapsed") === "true");
   const [statusFilter, setStatusFilter] = useState("All statuses");
   const definition = useMemo(() => getDefinition(role, section), [role, section]);
   const navigation = getNavigation(role);
@@ -268,7 +268,7 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
 
   return (
     <div className={`workspace-page ${isAdmin ? "workspace-admin" : "workspace-doctor"}`} data-section={section}>
-      <aside className={`workspace-sidebar${!isAdmin && sidebarCollapsed ? " is-collapsed" : ""}`}>
+      <aside className={`workspace-sidebar${sidebarCollapsed ? " is-collapsed" : ""}`}>
         <Link
           aria-label={isAdmin ? "MediTrack admin workspace" : "MediTrack doctor workspace"}
           className="workspace-brand"
@@ -285,14 +285,13 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
           <span className="workspace-role-label">{isAdmin ? "ADMIN" : "DOCTOR"}</span>
         </Link>
 
-        {!isAdmin && (
-          <button
+        <button
             aria-expanded={!sidebarCollapsed}
             aria-label={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
             className="workspace-sidebar-toggle"
             onClick={() => setSidebarCollapsed((current) => {
               const next = !current;
-              localStorage.setItem("meditrack-doctor-sidebar-collapsed", String(next));
+              localStorage.setItem("meditrack-workspace-sidebar-collapsed", String(next));
               return next;
             })}
             title={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
@@ -302,8 +301,7 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
               <rect x="3" y="3.5" width="18" height="17" rx="2.5" />
               <path d="M9 4v16m8-12-4 4 4 4" className={sidebarCollapsed ? "toggle-arrow-expanded" : ""} />
             </svg>
-          </button>
-        )}
+        </button>
 
         <nav className="workspace-navigation" aria-label={isAdmin ? "Admin portal" : "Doctor portal"}>
           <span className="workspace-nav-label">{isAdmin ? "WORKSPACE" : "MY WORKSPACE"}</span>
@@ -330,14 +328,7 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
               <WorkspaceIconView name="arrow" />
             </Link>
           )}
-          {!isAdmin && <SignOutButton className="workspace-doctor-sidebar-sign-out" />}
-          {isAdmin && (
-            <div className="workspace-user">
-              <span className="workspace-avatar avatar-teal">{profileInitials}</span>
-              <span><strong>{profileName}</strong><small>{profileLabel}</small></span>
-              <SignOutButton className="workspace-sign-out" />
-            </div>
-          )}
+          <SignOutButton className="workspace-sidebar-sign-out" />
         </div>
       </aside>
 
@@ -345,13 +336,10 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
         <header className="workspace-topbar">
           <div className="workspace-breadcrumb"><span>{roleTitle}</span><span>/</span><strong>{currentNav?.title ?? definition.title}</strong></div>
           <div className="workspace-topbar-actions">
-            {isAdmin && <Link className="workspace-back-link" to="/admin">Back to overview <WorkspaceIconView name="arrow" /></Link>}
-            {!isAdmin && (
-              <div className="workspace-doctor-header-profile">
-                <span className="workspace-avatar avatar-blue">{profile?.avatarUrl ? <img alt="" src={profile.avatarUrl} /> : profileInitials}</span>
-                <span className="workspace-doctor-header-copy"><strong>{profileName}</strong><small>{profileLabel}</small></span>
-              </div>
-            )}
+            <div className={`workspace-header-profile${isAdmin ? " is-admin" : ""}`}>
+              <span className={`workspace-avatar ${isAdmin ? "avatar-teal" : "avatar-blue"}`}>{!isAdmin && profile?.avatarUrl ? <img alt="" src={profile.avatarUrl} /> : profileInitials}</span>
+              <span className="workspace-header-profile-copy"><strong>{profileName}</strong><small>{profileLabel}</small></span>
+            </div>
           </div>
         </header>
 

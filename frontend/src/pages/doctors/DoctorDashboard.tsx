@@ -56,7 +56,7 @@ const navigation = [
 
 function DoctorDashboard() {
   const [patientSearch, setPatientSearch] = useState("");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("meditrack-doctor-sidebar-collapsed") === "true");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("meditrack-workspace-sidebar-collapsed") === "true");
   const { pathname } = useLocation();
   const { profile, updateDoctorProfile } = useAuth();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -158,7 +158,7 @@ function DoctorDashboard() {
           className="doctor-sidebar-toggle"
           onClick={() => setSidebarCollapsed((current) => {
             const next = !current;
-            localStorage.setItem("meditrack-doctor-sidebar-collapsed", String(next));
+            localStorage.setItem("meditrack-workspace-sidebar-collapsed", String(next));
             return next;
           })}
           title={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}

@@ -1054,6 +1054,103 @@
   }
 }
 
+/* Match admin section pages to the shared doctor workspace shell. */
+.workspace-admin {
+  --workspace-ink: #143d3a;
+  background:
+    radial-gradient(ellipse at 82% 0%, rgb(181 245 229 / 22%), transparent 34%),
+    #f3f9f7;
+}
+.workspace-admin .workspace-sidebar {
+  position: sticky;
+  top: 0;
+  isolation: isolate;
+  border-right: 3px solid #22a996;
+  background-color: #ecfaf6;
+  background-image: linear-gradient(180deg, rgb(246 255 252 / 59%), rgb(255 255 255 / 70%)), url("/doctor-sidebar-bg.png");
+  background-position: center, left center;
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  box-shadow: 5px 0 0 rgb(12 112 101 / 8%), 12px 0 30px rgb(18 70 65 / 9%);
+}
+.workspace-admin .workspace-sidebar::after {
+  position: absolute;
+  z-index: 3;
+  inset: 8px;
+  border: 1px solid rgb(18 142 125 / 17%);
+  border-radius: 13px;
+  box-shadow: inset 0 0 24px rgb(12 130 115 / 3%);
+  content: "";
+  pointer-events: none;
+}
+.workspace-admin .workspace-brand,
+.workspace-admin .workspace-navigation,
+.workspace-admin .workspace-sidebar-bottom { position: relative; z-index: 1; }
+.workspace-admin .workspace-brand { padding-right: 36px; }
+.workspace-admin .workspace-role-label { display: none; }
+.workspace-admin .workspace-nav-link { color: #526d68; }
+.workspace-admin .workspace-nav-link:hover { color: #096e65; background: rgb(235 249 244 / 92%); }
+.workspace-admin .workspace-nav-link.active { border: 1px solid #c8eae0; color: #087e73; background: linear-gradient(100deg, #e2f6f0, #effaf7); box-shadow: 0 4px 12px rgb(13 119 105 / 8%); }
+.workspace-admin .workspace-nav-link.active::before { background: linear-gradient(#30c3a9, #087e73); }
+.workspace-admin .workspace-main {
+  background-color: #e9faf7;
+  background-image: linear-gradient(180deg, rgb(247 253 251 / 82%), rgb(246 251 249 / 88%)), url("/doctor-main-bg.png");
+  background-position: center, center top;
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+}
+.workspace-admin .workspace-topbar { border-bottom-color: #dcece8; background: rgb(255 255 255 / 88%); }
+.workspace-admin .workspace-content { padding-top: 35px; }
+.workspace-admin .workspace-page-heading { margin-bottom: 23px; }
+.workspace-admin .workspace-eyebrow { color: #188f83; }
+.workspace-admin .workspace-page-heading h1 { color: #103b39; font-size: clamp(27px, 2.6vw, 36px); }
+.workspace-admin .workspace-page-heading p { color: #66827d; font-size: 12px; }
+.workspace-admin .workspace-switch { border-color: #cce4dc; color: #24786d; background: rgb(255 255 255 / 84%); }
+.workspace-admin .workspace-user { border-top-color: #cfe5de; }
+.workspace-admin .workspace-header-profile .workspace-avatar { width: 31px; height: 31px; overflow: hidden; border-radius: 50%; }
+.workspace-header-profile { display: flex; min-width: 0; min-height: 42px; align-items: center; gap: 9px; padding: 5px 8px; border: 1px solid #dcece8; border-radius: 11px; background: rgb(255 255 255 / 95%); box-shadow: 0 3px 12px rgb(18 70 65 / 5%); }
+.workspace-header-profile .workspace-avatar { width: 31px; height: 31px; overflow: hidden; border-radius: 50%; }
+.workspace-header-profile .workspace-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.workspace-header-profile-copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.workspace-header-profile-copy strong { max-width: 145px; overflow: hidden; color: #294b45; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-header-profile-copy small { overflow: hidden; color: #80958f; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-header-profile.is-admin .workspace-header-profile-copy strong { color: #294b45; }
+.workspace-sidebar-sign-out { display: flex; width: 100%; min-height: 42px; align-items: center; justify-content: center; gap: 9px; padding: 0 12px; border: 1px solid #bfe4da; border-radius: 10px; color: #087b70; background: rgb(255 255 255 / 91%); box-shadow: 0 4px 12px rgb(18 70 65 / 7%); cursor: pointer; font: inherit; font-size: 10px; font-weight: 700; }
+.workspace-sidebar-sign-out::before { content: "↪"; font-size: 17px; font-weight: 500; line-height: 1; }
+.workspace-sidebar-sign-out:hover { border-color: #81cdbb; color: #075c55; background: #fff; }
+.workspace-page .workspace-sidebar.is-collapsed { width: 84px; flex-basis: 84px; align-items: stretch; padding-right: 10px; padding-left: 10px; }
+.workspace-page .workspace-sidebar.is-collapsed .workspace-brand { justify-content: flex-start; padding: 0; }
+.workspace-page .workspace-sidebar.is-collapsed .workspace-brand-mark { width: 30px; height: 30px; border-radius: 9px; }
+.workspace-page .workspace-sidebar.is-collapsed .workspace-brand > span:not(.workspace-brand-mark),
+.workspace-page .workspace-sidebar.is-collapsed .workspace-nav-label,
+.workspace-page .workspace-sidebar.is-collapsed .workspace-nav-link > span,
+.workspace-page .workspace-sidebar.is-collapsed .workspace-switch > span,
+.workspace-page .workspace-sidebar.is-collapsed .workspace-user > span:nth-child(2) { display: none; }
+.workspace-page .workspace-sidebar.is-collapsed .workspace-navigation { align-items: center; gap: 7px; }
+.workspace-page .workspace-sidebar.is-collapsed .workspace-nav-link { width: 44px; min-height: 44px; justify-content: center; padding: 0; border-radius: 12px; }
+.workspace-page .workspace-sidebar.is-collapsed .workspace-nav-link.active::before { left: -10px; }
+.workspace-page .workspace-sidebar.is-collapsed .workspace-sidebar-toggle { top: 18px; right: 10px; width: 30px; height: 30px; }
+.workspace-page .workspace-sidebar.is-collapsed .workspace-switch { width: 44px; justify-content: center; margin-right: auto; margin-left: auto; padding: 0; }
+.workspace-page .workspace-sidebar.is-collapsed .workspace-sidebar-sign-out { width: 44px; min-height: 44px; padding: 0; font-size: 0; }
+.workspace-page .workspace-sidebar.is-collapsed .workspace-sidebar-sign-out::before { font-size: 19px; }
+
+@media (max-width: 980px) {
+  .workspace-page .workspace-sidebar.is-collapsed { width: 68px; flex-basis: 68px; align-items: center; }
+  .workspace-sidebar-sign-out { width: 44px; min-height: 44px; padding: 0; font-size: 0; }
+  .workspace-sidebar-sign-out::before { font-size: 19px; }
+}
+@media (max-width: 720px) {
+  .workspace-admin .workspace-content { padding-top: 23px; }
+  .workspace-header-profile { gap: 6px; min-height: 38px; padding: 3px 5px; }
+  .workspace-header-profile .workspace-avatar { width: 28px; height: 28px; }
+  .workspace-header-profile-copy strong { max-width: 94px; font-size: 9px; }
+  .workspace-header-profile-copy small { font-size: 8px; }
+}
+@media (max-width: 420px) {
+  .workspace-header-profile-copy small { display: none; }
+  .workspace-header-profile-copy strong { max-width: 80px; }
+}
+
 /* Doctor pages share the emblem's deep teal, emerald, and aqua palette. */
 .workspace-doctor {
   --workspace-ink: #143d3a;
