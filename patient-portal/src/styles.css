@@ -14,7 +14,7 @@ body { margin: 0; min-width: 320px; min-height: 100vh; overflow-x: hidden; }
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 
-.patient-page { min-height: 100vh; background: #f5f8f7; }
+.patient-page { min-height: 100vh; background: linear-gradient(145deg, rgb(244 251 248 / 38%), rgb(238 249 246 / 40%)), url("/patient-main-bg.png") center top / cover fixed no-repeat, #f5f8f7; }
 .patient-header {
   height: 76px;
   position: sticky;
@@ -49,13 +49,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .public-label > span { width: 7px; height: 7px; border-radius: 50%; background: #54a897; box-shadow: 0 0 0 4px #edf6f2; }
 .mobile-menu { display: none; }
 
-.page-welcome { padding: 64px max(24px, calc((100% - 1180px) / 2)); border-bottom: 1px solid #dce9e3; background: radial-gradient(circle at 82% 25%, rgb(195 228 216 / 48%), transparent 26%), linear-gradient(140deg, #f6faf7, #eaf3ee); }
+.page-welcome { padding: 64px max(24px, calc((100% - 1180px) / 2)); border-bottom: 1px solid rgb(220 233 227 / 72%); background: linear-gradient(140deg, rgb(246 250 247 / 48%), rgb(234 243 238 / 52%)); }
 .page-welcome .eyebrow { display: flex; align-items: center; gap: 9px; margin: 0; }
 .page-welcome .eyebrow span { width: 24px; height: 1px; background: #448779; }
 .page-welcome h1 { max-width: 780px; margin: 13px 0 10px; color: #17312e; font-family: "Manrope", sans-serif; font-size: clamp(38px, 5.4vw, 64px); line-height: 1.04; letter-spacing: -3.5px; }
 .page-welcome > p:last-child { max-width: 660px; margin: 0; color: #687b75; font-size: 15px; line-height: 1.7; }
 
-.hero-section { min-height: 560px; display: flex; align-items: center; background: radial-gradient(circle at 82% 38%, rgb(202 232 222 / 65%), transparent 24%), linear-gradient(145deg, #f7faf8 0%, #edf5f1 100%); border-bottom: 1px solid #e2ebe7; }
+.hero-section { min-height: 560px; display: flex; align-items: center; background: linear-gradient(125deg, rgb(244 251 248 / 30%), rgb(236 248 244 / 27%)); border-bottom: 1px solid rgb(216 233 226 / 72%); }
 .hero-inner { width: min(1180px, calc(100% - 48px)); margin: 0 auto; display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 54px; align-items: center; padding: 64px 0; }
 .hero-copy { max-width: 650px; }
 .eyebrow { color: #448779; font-size: 10px; font-weight: 800; letter-spacing: 1.8px; }
@@ -127,11 +127,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .specialty-card button { display: inline-flex; align-items: center; gap: 7px; margin-top: auto; padding: 12px 0 0; border: 0; color: #237c70; background: transparent; font-size: 10px; font-weight: 800; cursor: pointer; }
 .specialty-card button svg { width: 14px; }
 
-.doctors-section { width: 100%; max-width: none; padding-left: max(24px, calc((100% - 1180px) / 2)); padding-right: max(24px, calc((100% - 1180px) / 2)); background: #edf5f1; }
+.doctors-section { width: 100%; max-width: none; padding-left: max(24px, calc((100% - 1180px) / 2)); padding-right: max(24px, calc((100% - 1180px) / 2)); background: rgb(237 245 241 / 58%); }
 .doctors-heading { max-width: 1180px; margin-left: auto; margin-right: auto; }
 .doctor-grid { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .doctor-card { min-height: 320px; display: flex; flex-direction: column; align-items: center; padding: 24px; border: 1px solid #dbe7e2; border-radius: 14px; background: white; text-align: center; }
-.doctor-avatar { width: 112px; height: 112px; display: flex; align-items: center; justify-content: center; border: 8px solid #edf6f2; border-radius: 50%; color: #5a9487; background: linear-gradient(145deg, #f8fbfa, #dcebe5); }
+.doctor-avatar { width: 112px; height: 112px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 8px solid #edf6f2; border-radius: 50%; color: #5a9487; background: linear-gradient(145deg, #f8fbfa, #dcebe5); }
+.doctor-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .doctor-avatar .icon { width: 48px; height: 48px; }
 .doctor-card-copy { margin-top: 16px; }
 .doctor-card-copy > span { color: #91a09b; font-size: 8px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
@@ -160,7 +161,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .steps-grid h3 { margin: 0 0 8px; color: #314b45; font-family: "Manrope", sans-serif; font-size: 15px; }
 .steps-grid p { max-width: 260px; margin: 0; color: #7d8e88; font-size: 11px; line-height: 1.65; }
 
-.booking-section { scroll-margin-top: 76px; background: radial-gradient(circle at 15% 20%, #edf6f2 0, transparent 24%), #f5f8f7; border-top: 1px solid #e5ede9; }
+.booking-section { scroll-margin-top: 76px; background: linear-gradient(145deg, rgb(237 246 242 / 66%), rgb(245 248 247 / 62%)); border-top: 1px solid rgb(229 237 233 / 72%); }
 .booking-inner { width: min(1180px, calc(100% - 48px)); margin: 0 auto; display: grid; grid-template-columns: 340px minmax(0, 806px); gap: 34px; align-items: start; padding: 72px 0; }
 .patient-intro { min-height: 620px; position: sticky; top: 104px; display: flex; flex-direction: column; justify-content: space-between; padding: 34px 34px 28px 8px; }
 .patient-intro h2 { max-width: 320px; }
@@ -238,6 +239,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 @media (max-width: 767px) {
+  .patient-page { background-attachment: scroll; background-position: center top; }
   .patient-header { height: 66px; }
   .header-inner { width: calc(100% - 32px); }
   .header-nav, .header-cta, .header-inner > .public-label { display: none; }

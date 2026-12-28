@@ -1537,3 +1537,71 @@
   .doctor-heading-actions { width: 100%; }
   .doctor-primary-action, .doctor-secondary-action { flex: 1; padding: 0 9px; font-size: 10px; }
 }
+
+@media (max-width: 720px) {
+  .doctor-dashboard { display: block; }
+  .doctor-sidebar,
+  .doctor-sidebar.is-collapsed {
+    position: fixed;
+    z-index: 30;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    width: 100%;
+    height: calc(66px + env(safe-area-inset-bottom, 0px));
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: stretch;
+    padding: 5px 7px calc(5px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-top: 1px solid #cce8df;
+    background: linear-gradient(rgb(248 255 252 / 93%), rgb(238 250 246 / 96%)), url("/doctor-sidebar-bg.png") center 76% / cover;
+    box-shadow: 0 -8px 26px rgb(16 71 62 / 12%);
+    backdrop-filter: blur(14px);
+  }
+  .doctor-sidebar .doctor-brand,
+  .doctor-sidebar .doctor-sidebar-toggle,
+  .doctor-sidebar .doctor-workspace-card,
+  .doctor-sidebar .doctor-nav-label { display: none; }
+  .doctor-sidebar-bottom { display: flex; flex: 0 0 42px; align-items: center; margin: 0 0 0 3px; }
+  .doctor-sidebar-sign-out { display: grid; width: 40px; min-height: 44px; place-items: center; padding: 0; border-radius: 10px; font-size: 0; }
+  .doctor-sidebar-sign-out::before { font-size: 19px; }
+  .doctor-nav,
+  .doctor-sidebar.is-collapsed .doctor-nav {
+    display: grid;
+    width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 3px;
+    margin: 0;
+  }
+  .doctor-nav-link,
+  .doctor-sidebar.is-collapsed .doctor-nav-link {
+    display: flex;
+    width: auto;
+    min-width: 0;
+    min-height: 50px;
+    height: auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 2px;
+    border-radius: 9px;
+    font-size: 8px;
+    line-height: 1.1;
+    text-align: center;
+    white-space: normal;
+  }
+  .doctor-sidebar .doctor-nav-link > span,
+  .doctor-sidebar.is-collapsed .doctor-nav-link > span { display: block; max-width: 100%; }
+  .doctor-nav-link .doctor-icon { width: 17px; height: 17px; }
+  .doctor-nav-link.active::before { top: 1px; right: 50%; bottom: auto; left: auto; width: 24px; height: 2px; transform: translateX(50%); border-radius: 0 0 3px 3px; }
+  .doctor-sidebar.is-collapsed .doctor-nav-link.active::before { right: 50%; left: auto; }
+  .doctor-main { width: 100%; padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+  .doctor-content { padding-bottom: 24px; }
+  .doctor-profile-dropdown { right: 0; max-width: calc(100vw - 24px); }
+}

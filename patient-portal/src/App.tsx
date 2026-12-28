@@ -5,6 +5,7 @@ interface PublicDoctor {
   id: string;
   fullName: string;
   specialty: string;
+  avatarUrl: string | null;
 }
 
 interface BookingConfirmation {
@@ -525,7 +526,7 @@ function App() {
           <div className="doctor-grid">
             {doctors.map((doctor) => (
               <article className="doctor-card" key={doctor.id}>
-                <div className="doctor-avatar" aria-hidden="true"><Icon name="doctor" /></div>
+                <div className="doctor-avatar">{doctor.avatarUrl ? <img alt={`${doctor.fullName} profile`} loading="lazy" src={doctor.avatarUrl} /> : <Icon name="doctor" />}</div>
                 <div className="doctor-card-copy">
                   <span>MediTrack</span>
                   <h3>Dr. {doctor.fullName}</h3>

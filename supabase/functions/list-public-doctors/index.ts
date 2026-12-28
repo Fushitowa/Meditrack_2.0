@@ -31,22 +31,36 @@ Deno.serve(async (request) => {
 
   const { data: profileRows, error: profileError } = await supabase
     .from("profiles")
-    .select("id, full_name")
+    .select("id, full_name, avatar_path")
     .in("id", profileIds)
     .eq("role", "doctor");
   if (profileError) {
     return jsonResponse({ error: "Unable to load doctors." }, 500);
   }
 
-  const profiles = new Map((profileRows ?? []).map((profile) => [profile.id, profile.full_name]));
-  const doctors = (doctorRows ?? [])
+  const profiles = new Map((profileRows ?? []).map((profile) => [profile.id, profile]));
+  const doctors = (await Promise.all((doctorRows ?? [])
     .filter((doctor) => profiles.has(doctor.profile_id))
-    .map((doctor) => ({
-      id: doctor.profile_id,
-      fullName: profiles.get(doctor.profile_id) ?? "",
-      specialty: doctor.specialty ?? "",
-    }))
-    .filter((doctor) => doctor.fullName);
+    .map(async (doctor) => {
+      const profile = profiles.get(doctor.profile_id);
+      if (!profile?.full_name) return null;
+
+      let avatarUrl: string | null = null;
+      if (profile.avatar_path) {
+        const { data } = await supabase.storage
+          .from("doctor-avatars")
+          .createSignedUrl(profile.avatar_path, 60 * 60);
+        avatarUrl = data?.signedUrl ?? null;
+      }
+
+      return {
+        id: doctor.profile_id,
+        fullName: profile.full_name,
+        specialty: doctor.specialty ?? "",
+        avatarUrl,
+      };
+    })))
+    .filter((doctor) => doctor !== null);
 
   return jsonResponse({ doctors });
 });

@@ -1804,3 +1804,71 @@
   .admin-header-profile strong { max-width: 100px; font-size: 9px; }
   .admin-header-profile small { font-size: 8px; }
 }
+
+@media (max-width: 720px) {
+  .admin-dashboard { display: block; }
+  .dashboard-sidebar,
+  .dashboard-sidebar.is-collapsed {
+    position: fixed;
+    z-index: 30;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    width: 100%;
+    height: calc(66px + env(safe-area-inset-bottom, 0px));
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: stretch;
+    padding: 5px 7px calc(5px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-top: 1px solid #cce8df;
+    background: linear-gradient(rgb(248 255 252 / 93%), rgb(238 250 246 / 96%)), url("/doctor-sidebar-bg.png") center 76% / cover;
+    box-shadow: 0 -8px 26px rgb(16 71 62 / 12%);
+    backdrop-filter: blur(14px);
+  }
+  .dashboard-sidebar .dashboard-brand,
+  .dashboard-sidebar .dashboard-sidebar-toggle,
+  .dashboard-sidebar .sidebar-clinic,
+  .dashboard-sidebar .portal-switch-link,
+  .dashboard-sidebar .nav-section-label { display: none; }
+  .dashboard-nav,
+  .dashboard-sidebar.is-collapsed .dashboard-nav {
+    display: grid;
+    width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 2px;
+    margin: 0;
+  }
+  .dashboard-nav-link,
+  .dashboard-sidebar.is-collapsed .dashboard-nav-link {
+    display: flex;
+    width: auto;
+    min-width: 0;
+    min-height: 50px;
+    height: auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 2px;
+    border-radius: 9px;
+    font-size: 7px;
+    line-height: 1.1;
+    text-align: center;
+    white-space: normal;
+  }
+  .dashboard-sidebar .dashboard-nav-link > span,
+  .dashboard-sidebar.is-collapsed .dashboard-nav-link > span { display: block; max-width: 100%; font-size: 7px; }
+  .dashboard-nav-link .nav-count { display: none !important; }
+  .dashboard-nav-link .dashboard-icon { width: 17px; height: 17px; }
+  .dashboard-nav-link.active::before { top: 1px; right: 50%; bottom: auto; left: auto; width: 24px; height: 2px; transform: translateX(50%); border-radius: 0 0 3px 3px; }
+  .dashboard-sidebar.is-collapsed .dashboard-nav-link.active::before { right: 50%; left: auto; }
+  .sidebar-bottom { display: flex; flex: 0 0 42px; align-items: center; width: auto; margin: 0 0 0 3px; }
+  .admin-sidebar-sign-out { display: grid; width: 40px; min-height: 44px; place-items: center; padding: 0; border-radius: 10px; font-size: 0; }
+  .admin-sidebar-sign-out::before { font-size: 19px; }
+  .dashboard-main { width: 100%; padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+}

@@ -26,6 +26,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  overflow-x: hidden;
 }
 
 button,
@@ -196,7 +197,10 @@ input:focus-visible {
   padding: 60px 48px 26px;
   border: 1px solid #edf1ef;
   border-radius: 22px;
-  background: #fff;
+  background:
+    linear-gradient(145deg, rgb(250 255 253 / 58%), rgb(255 255 255 / 64%)),
+    url("/login-form-bg.png") center / cover no-repeat,
+    #fff;
 }
 
 .login-form-wrap {
@@ -649,7 +653,7 @@ input:focus-visible {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 800px) {
   .login-page {
     display: block;
     min-height: 100vh;
