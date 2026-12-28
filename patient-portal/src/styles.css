@@ -36,16 +36,24 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .patient-brand > span:last-child { display: grid; line-height: 1.1; }
 .patient-brand strong { font-size: 17px; letter-spacing: -0.5px; }
 .patient-brand small { margin-top: 5px; color: #86958f; font-family: "DM Sans", sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 0.6px; }
-.brand-mark { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; color: white; background: linear-gradient(145deg, #269988, #15756b); box-shadow: 0 7px 18px rgb(28 128 115 / 18%); }
-.brand-mark svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.brand-mark { width: 38px; height: 38px; display: inline-flex; flex: 0 0 auto; overflow: hidden; align-items: center; justify-content: center; border: 1px solid #c8eee5; border-radius: 11px; background: #f8fffd url("/meditrack-emblem.png") no-repeat center 30% / 120px 80px; box-shadow: 0 7px 20px rgb(36 216 192 / 23%); }
+.brand-mark svg { display: none; }
 .header-nav { display: flex; align-items: center; gap: clamp(16px, 2vw, 28px); margin-left: auto; }
 .header-nav a { color: #64756f; text-decoration: none; font-size: 12px; font-weight: 700; }
 .header-nav a:hover { color: #177f73; }
+.header-nav a[aria-current="page"] { color: #126c65; position: relative; }
+.header-nav a[aria-current="page"]::after { content: ""; position: absolute; right: 0; bottom: -10px; left: 0; height: 2px; border-radius: 2px; background: #177f73; }
 .header-cta { min-height: 40px; padding: 0 15px; border: 0; border-radius: 8px; color: white; background: #177f73; font-size: 11px; font-weight: 800; cursor: pointer; box-shadow: 0 7px 16px rgb(23 127 115 / 14%); }
 .header-cta:hover { background: #126c65; }
 .public-label { display: inline-flex; align-items: center; gap: 7px; color: #668078; white-space: nowrap; font-size: 8px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
 .public-label > span { width: 7px; height: 7px; border-radius: 50%; background: #54a897; box-shadow: 0 0 0 4px #edf6f2; }
 .mobile-menu { display: none; }
+
+.page-welcome { padding: 64px max(24px, calc((100% - 1180px) / 2)); border-bottom: 1px solid #dce9e3; background: radial-gradient(circle at 82% 25%, rgb(195 228 216 / 48%), transparent 26%), linear-gradient(140deg, #f6faf7, #eaf3ee); }
+.page-welcome .eyebrow { display: flex; align-items: center; gap: 9px; margin: 0; }
+.page-welcome .eyebrow span { width: 24px; height: 1px; background: #448779; }
+.page-welcome h1 { max-width: 780px; margin: 13px 0 10px; color: #17312e; font-family: "Manrope", sans-serif; font-size: clamp(38px, 5.4vw, 64px); line-height: 1.04; letter-spacing: -3.5px; }
+.page-welcome > p:last-child { max-width: 660px; margin: 0; color: #687b75; font-size: 15px; line-height: 1.7; }
 
 .hero-section { min-height: 560px; display: flex; align-items: center; background: radial-gradient(circle at 82% 38%, rgb(202 232 222 / 65%), transparent 24%), linear-gradient(145deg, #f7faf8 0%, #edf5f1 100%); border-bottom: 1px solid #e2ebe7; }
 .hero-inner { width: min(1180px, calc(100% - 48px)); margin: 0 auto; display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 54px; align-items: center; padding: 64px 0; }
@@ -71,13 +79,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .hero-card-top div { display: grid; }
 .hero-card-top small { color: #91a09b; font-size: 8px; font-weight: 800; letter-spacing: 1px; }
 .hero-card-top strong { margin-top: 4px; color: #35544d; font-family: "Manrope", sans-serif; font-size: 13px; }
-.hero-card-top i { width: 8px; height: 8px; margin-left: auto; margin-right: 6px; border-radius: 50%; background: #54a897; box-shadow: 0 0 0 5px #edf6f2; }
+.availability-indicator { width: 8px; height: 8px; margin-left: auto; margin-right: 6px; border-radius: 50%; background: #54a897; box-shadow: 0 0 0 5px #edf6f2; }
+.availability-indicator.offline { background: #bf8b75; box-shadow: 0 0 0 5px #f8ede8; }
 .hero-calendar { margin-top: 14px; padding: 16px; border: 1px solid #e3ebe7; border-radius: 12px; background: white; }
 .calendar-heading { display: flex; justify-content: space-between; align-items: center; }
 .calendar-heading strong { color: #35544d; font-size: 12px; }
 .calendar-heading span { color: #94a29d; font-size: 9px; }
 .calendar-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 16px 0; }
-.calendar-day { height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #edf2ef; border-radius: 9px; color: #82938d; }
+.calendar-day { height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 1px solid #edf2ef; border-radius: 9px; color: #82938d; background: white; font: inherit; cursor: pointer; transition: border-color 150ms, background 150ms, transform 150ms; }
+.calendar-day:hover { border-color: #9fc9bd; transform: translateY(-1px); }
+.calendar-day:focus-visible { outline: 3px solid rgb(23 127 115 / 24%); outline-offset: 2px; }
 .calendar-day small { font-size: 8px; }
 .calendar-day b { margin-top: 7px; color: #52635e; font-size: 12px; }
 .calendar-day.active { border-color: #177f73; color: #177f73; background: #edf6f2; box-shadow: 0 5px 14px rgb(23 127 115 / 10%); }
@@ -85,6 +96,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .availability-row { display: flex; justify-content: space-between; align-items: center; min-height: 38px; border-top: 1px solid #edf2ef; color: #71817c; font-size: 10px; }
 .availability-row span { display: flex; align-items: center; gap: 7px; }
 .availability-row i { width: 6px; height: 6px; border-radius: 50%; background: #65a99a; }
+.availability-row i.unavailable { background: #c4ceca; }
 .availability-row strong { color: #4c8a7d; font-size: 9px; }
 .hero-card-footer { display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; }
 .hero-card-footer div { display: grid; padding: 10px 14px; }
@@ -230,12 +242,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .header-inner { width: calc(100% - 32px); }
   .header-nav, .header-cta, .header-inner > .public-label { display: none; }
   .patient-brand small { display: block; }
+  .page-welcome { padding: 48px 16px; }
+  .page-welcome h1 { font-size: clamp(36px, 10vw, 48px); letter-spacing: -2.5px; }
+  .page-welcome > p:last-child { font-size: 13px; }
   .mobile-menu { display: block; margin-left: auto; position: relative; }
   .mobile-menu summary { width: 42px; height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid #dde7e3; border-radius: 9px; list-style: none; cursor: pointer; }
   .mobile-menu summary::-webkit-details-marker { display: none; }
   .mobile-menu summary span { width: 17px; height: 1.5px; background: #547069; }
   .mobile-menu nav { width: min(280px, calc(100vw - 32px)); position: absolute; top: 50px; right: 0; display: grid; gap: 2px; padding: 10px; border: 1px solid #dde7e3; border-radius: 12px; background: white; box-shadow: 0 16px 40px rgb(35 61 51 / 12%); }
   .mobile-menu nav a { padding: 12px; border-radius: 8px; color: #52675f; text-decoration: none; font-size: 12px; font-weight: 700; }
+  .mobile-menu nav a[aria-current="page"] { color: #126c65; background: #edf6f2; }
   .mobile-menu nav a:hover { background: #edf6f2; }
   .mobile-menu nav button { min-height: 42px; margin-top: 6px; border: 0; border-radius: 8px; color: white; background: #177f73; font-size: 11px; font-weight: 800; }
 

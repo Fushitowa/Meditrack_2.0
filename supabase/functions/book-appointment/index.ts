@@ -78,6 +78,17 @@ Deno.serve(async (request) => {
   if (doctorError) return jsonResponse({ error: "Unable to verify the selected doctor." }, 500);
   if (!doctor) return jsonResponse({ error: "The selected doctor is unavailable." }, 400);
 
+  const { data: existingAppointment, error: availabilityError } = await supabase
+    .from("appointments")
+    .select("id")
+    .eq("doctor_id", doctorId)
+    .eq("scheduled_at", appointmentDate.toISOString())
+    .in("status", ["pending", "confirmed"])
+    .limit(1)
+    .maybeSingle();
+  if (availabilityError) return jsonResponse({ error: "Unable to verify appointment availability." }, 500);
+  if (existingAppointment) return jsonResponse({ error: "That appointment time was just booked. Please choose another time." }, 409);
+
   const referenceCode = `MT-${crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase()}`;
   const { data: appointment, error: insertError } = await supabase
     .from("appointments")

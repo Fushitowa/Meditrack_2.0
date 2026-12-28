@@ -15,6 +15,57 @@ interface BookingConfirmation {
   specialty: string;
 }
 
+type PortalPage = "home" | "specialties" | "doctors" | "how-it-works" | "book";
+type SlotPeriod = "morning" | "afternoon";
+
+interface AvailableSlot {
+  doctorId: string;
+  scheduledAt: string;
+  date: string;
+  period: SlotPeriod;
+}
+
+const appointmentTimes: Record<SlotPeriod, string[]> = {
+  morning: ["08:00", "09:00", "10:00", "11:00"],
+  afternoon: ["13:00", "14:00", "15:00", "16:00"],
+};
+
+function localDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function nextClinicDates(count = 5) {
+  const dates: string[] = [];
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  while (dates.length < count) {
+    if (date.getDay() !== 0 && date.getDay() !== 6) dates.push(localDateKey(date));
+    date.setDate(date.getDate() + 1);
+  }
+  return dates;
+}
+
+function slotKey(doctorId: string, scheduledAt: string) {
+  return `${doctorId}|${new Date(scheduledAt).getTime()}`;
+}
+
+const pagePaths: Record<PortalPage, string> = {
+  home: "/",
+  specialties: "/specialties",
+  doctors: "/doctors",
+  "how-it-works": "/how-it-works",
+  book: "/book",
+};
+
+function pageFromPath(pathname: string): PortalPage {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  const entry = Object.entries(pagePaths).find(([, route]) => route === path);
+  return (entry?.[0] as PortalPage | undefined) ?? "home";
+}
+
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
 const publishableKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 const supabase = supabaseUrl && publishableKey
@@ -53,16 +104,21 @@ function Icon({ name }: { name: "heart" | "shield" | "calendar" | "doctor" | "ge
 
 function Brand() {
   return (
-    <a className="patient-brand" href="#home" aria-label="MediTrack Northstar Clinic, back to home">
+    <a className="patient-brand" href="/" aria-label="MediTrack Patient Portal, back to home">
       <span className="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
       </span>
-      <span><strong>MediTrack</strong><small>Northstar Clinic</small></span>
+      <span><strong>MediTrack</strong><small>Patient Portal</small></span>
     </a>
   );
 }
 
 function App() {
+  const [currentPage, setCurrentPage] = useState<PortalPage>(() => pageFromPath(window.location.pathname));
+  const [previewDates] = useState(() => nextClinicDates(10));
+  const [previewDate, setPreviewDate] = useState(() => nextClinicDates()[0]);
+  const [selectedAppointmentDate, setSelectedAppointmentDate] = useState("");
+  const [selectedAppointmentTime, setSelectedAppointmentTime] = useState("");
   const [doctors, setDoctors] = useState<PublicDoctor[]>([]);
   const [loadingDoctors, setLoadingDoctors] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -71,6 +127,81 @@ function App() {
   const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
   const [selectedDoctorId, setSelectedDoctorId] = useState("");
   const [formKey, setFormKey] = useState(0);
+  const [availableSlots, setAvailableSlots] = useState<AvailableSlot[]>([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(true);
+  const [availabilityError, setAvailabilityError] = useState(false);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPage(pageFromPath(window.location.pathname));
+      window.scrollTo({ top: 0, behavior: "auto" });
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  useEffect(() => {
+    if (loadingDoctors) return;
+    if (!supabase || doctors.length === 0) {
+      setAvailableSlots([]);
+      setAvailabilityError(!supabase);
+      setAvailabilityLoading(false);
+      return;
+    }
+
+    let active = true;
+    const refreshAvailability = async () => {
+      const now = Date.now();
+      const candidates: AvailableSlot[] = previewDates.flatMap((date) =>
+        (Object.entries(appointmentTimes) as [SlotPeriod, string[]][]).flatMap(([period, times]) =>
+          doctors.flatMap((doctor) => times.map((time) => ({
+            doctorId: doctor.id,
+            scheduledAt: new Date(`${date}T${time}:00`).toISOString(),
+            date,
+            period,
+          }))).filter((slot) => new Date(slot.scheduledAt).getTime() > now),
+        ),
+      );
+      setAvailabilityLoading(true);
+      try {
+        const { data, error: functionError } = await supabase.functions.invoke("list-public-availability", {
+          body: { slots: candidates.map(({ doctorId, scheduledAt }) => ({ doctorId, scheduledAt })) },
+        });
+        if (functionError) throw functionError;
+        if (active) {
+          const openKeys = new Set<string>(
+            Array.isArray(data?.availableSlots)
+              ? data.availableSlots.map((slot: { doctorId: string; scheduledAt: string }) => slotKey(slot.doctorId, slot.scheduledAt))
+              : [],
+          );
+          setAvailableSlots(candidates.filter((slot) => openKeys.has(slotKey(slot.doctorId, slot.scheduledAt))));
+          setAvailabilityError(false);
+        }
+      } catch {
+        if (active) {
+          setAvailableSlots([]);
+          setAvailabilityError(true);
+        }
+      } finally {
+        if (active) setAvailabilityLoading(false);
+      }
+    };
+
+    void refreshAvailability();
+    const timer = window.setInterval(() => void refreshAvailability(), 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [doctors, loadingDoctors, previewDates]);
+
+  function navigateTo(page: PortalPage) {
+    const path = pagePaths[page];
+    if (window.location.pathname !== path) window.history.pushState({}, "", path);
+    setCurrentPage(page);
+    document.querySelector<HTMLDetailsElement>(".mobile-menu")?.removeAttribute("open");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   useEffect(() => {
     if (!supabase) {
@@ -92,11 +223,11 @@ function App() {
       .finally(() => setLoadingDoctors(false));
   }, []);
 
-  function scrollToBooking(doctorId = "") {
+  function scrollToBooking(doctorId = "", date = "") {
     if (doctorId) setSelectedDoctorId(doctorId);
-    window.requestAnimationFrame(() => {
-      document.getElementById("appointment-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    if (date) setSelectedAppointmentDate(date);
+    setSelectedAppointmentTime("");
+    navigateTo("book");
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -107,15 +238,19 @@ function App() {
     const doctorId = String(form.get("doctorId") ?? "");
     const date = String(form.get("appointmentDate") ?? "");
     const time = String(form.get("appointmentTime") ?? "");
-    const scheduledAt = new Date(`${date}T${time}:00`).toISOString();
-
     if (!doctorId || !date || !time) {
       setError("Please select a doctor, date, and time.");
       setSubmitting(false);
       return;
     }
+    const scheduledAt = new Date(`${date}T${time}:00`).toISOString();
     if (new Date(scheduledAt).getTime() <= Date.now()) {
       setError("Please choose a future appointment date and time.");
+      setSubmitting(false);
+      return;
+    }
+    if (!availableSlots.some((slot) => slot.doctorId === doctorId && slotKey(slot.doctorId, slot.scheduledAt) === slotKey(doctorId, scheduledAt))) {
+      setError("That appointment time is no longer available. Please choose another time.");
       setSubmitting(false);
       return;
     }
@@ -192,7 +327,7 @@ function App() {
               setConfirmation(null);
               setSelectedDoctorId("");
               setFormKey((key) => key + 1);
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              navigateTo("home");
             }}>Back to home</button>
             <button className="primary-button" type="button" onClick={() => {
               setConfirmation(null);
@@ -207,6 +342,16 @@ function App() {
   }
 
   const selectedDoctor = doctors.find((doctor) => doctor.id === selectedDoctorId);
+  const selectedDateSlots = availableSlots.filter((slot) => slot.date === previewDate);
+  const availableCountForPeriod = (period: SlotPeriod) => selectedDateSlots.filter((slot) => slot.period === period).length;
+  const selectedDoctorAvailableTimes = selectedAppointmentDate && selectedDoctorId
+    ? (Object.entries(appointmentTimes) as [SlotPeriod, string[]][])
+      .flatMap(([, times]) => times)
+      .filter((time) => {
+        const scheduledAt = new Date(`${selectedAppointmentDate}T${time}:00`).toISOString();
+        return availableSlots.some((slot) => slot.doctorId === selectedDoctorId && slotKey(slot.doctorId, slot.scheduledAt) === slotKey(selectedDoctorId, scheduledAt));
+      })
+    : [];
 
   const specialties = [
     { name: "General Consultation", copy: "Everyday health concerns and first-line clinical care.", icon: "general" as const },
@@ -223,10 +368,10 @@ function App() {
         <div className="header-inner">
           <Brand />
           <nav className="header-nav" aria-label="Primary navigation">
-            <a href="#home">Home</a>
-            <a href="#specialties">Specialties</a>
-            <a href="#doctors">Our Doctors</a>
-            <a href="#how-it-works">How It Works</a>
+            <a href={pagePaths.home} aria-current={currentPage === "home" ? "page" : undefined} onClick={(event) => { event.preventDefault(); navigateTo("home"); }}>Home</a>
+            <a href={pagePaths.specialties} aria-current={currentPage === "specialties" ? "page" : undefined} onClick={(event) => { event.preventDefault(); navigateTo("specialties"); }}>Specialties</a>
+            <a href={pagePaths.doctors} aria-current={currentPage === "doctors" ? "page" : undefined} onClick={(event) => { event.preventDefault(); navigateTo("doctors"); }}>Our Doctors</a>
+            <a href={pagePaths["how-it-works"]} aria-current={currentPage === "how-it-works" ? "page" : undefined} onClick={(event) => { event.preventDefault(); navigateTo("how-it-works"); }}>How It Works</a>
           </nav>
           <button className="header-cta" type="button" onClick={() => scrollToBooking()}>
             <span>Book Appointment</span>
@@ -235,45 +380,64 @@ function App() {
           <details className="mobile-menu">
             <summary aria-label="Open navigation menu"><span /><span /><span /></summary>
             <nav aria-label="Mobile navigation">
-              <a href="#home">Home</a>
-              <a href="#specialties">Specialties</a>
-              <a href="#doctors">Our Doctors</a>
-              <a href="#how-it-works">How It Works</a>
+              <a href={pagePaths.home} aria-current={currentPage === "home" ? "page" : undefined} onClick={(event) => { event.preventDefault(); navigateTo("home"); }}>Home</a>
+              <a href={pagePaths.specialties} aria-current={currentPage === "specialties" ? "page" : undefined} onClick={(event) => { event.preventDefault(); navigateTo("specialties"); }}>Specialties</a>
+              <a href={pagePaths.doctors} aria-current={currentPage === "doctors" ? "page" : undefined} onClick={(event) => { event.preventDefault(); navigateTo("doctors"); }}>Our Doctors</a>
+              <a href={pagePaths["how-it-works"]} aria-current={currentPage === "how-it-works" ? "page" : undefined} onClick={(event) => { event.preventDefault(); navigateTo("how-it-works"); }}>How It Works</a>
               <button type="button" onClick={() => scrollToBooking()}>Book Appointment</button>
             </nav>
           </details>
         </div>
       </header>
 
-      <section className="hero-section" aria-labelledby="hero-title">
+      {currentPage === "home" && <section className="hero-section" aria-labelledby="hero-title">
         <div className="hero-inner">
           <div className="hero-copy">
-            <p className="eyebrow"><span /> NORTHSTAR CLINIC</p>
+            <p className="eyebrow"><span /> MEDITRACK PATIENT PORTAL</p>
             <h1 id="hero-title">Modern outpatient care, scheduled around you.</h1>
             <p>Speak with a qualified clinician and request a convenient visit—without creating an account or signing in.</p>
             <div className="hero-actions">
               <button className="primary-button hero-primary" type="button" onClick={() => scrollToBooking()}>
                 <span>Book an Appointment</span><Icon name="arrow" />
               </button>
-              <a className="text-link" href="#doctors">Meet Our Doctors <span aria-hidden="true">→</span></a>
+              <a className="text-link" href={pagePaths.doctors} onClick={(event) => { event.preventDefault(); navigateTo("doctors"); }}>Meet Our Doctors <span aria-hidden="true">→</span></a>
             </div>
           </div>
 
           <aside className="hero-card" aria-label="Clinic appointment highlights">
-            <div className="hero-card-top">
+              <div className="hero-card-top">
               <span><Icon name="calendar" /></span>
-              <div><small>APPOINTMENTS</small><strong>Requests open</strong></div>
-              <i aria-label="Available" />
+              <div><small>APPOINTMENT AVAILABILITY</small><strong>{availabilityLoading ? "Checking live times…" : availabilityError || doctorLoadError ? "Availability unavailable" : "Live availability"}</strong></div>
+              <i className={availabilityError || Boolean(doctorLoadError) ? "availability-indicator offline" : "availability-indicator"} aria-label={availabilityError || doctorLoadError ? "Availability unavailable" : "Live availability"} />
             </div>
             <div className="hero-calendar">
-              <div className="calendar-heading"><strong>Clinic availability</strong><span>Northstar</span></div>
-              <div className="calendar-grid" aria-hidden="true">
-                {["M", "T", "W", "T", "F"].map((day, index) => (
-                  <div className={index === 2 ? "calendar-day active" : "calendar-day"} key={`${day}-${index}`}><small>{day}</small><b>{16 + index}</b></div>
-                ))}
+              <div className="calendar-heading"><strong>Clinic availability</strong><span>MediTrack</span></div>
+              <div className="calendar-grid" aria-label="Select an appointment date">
+                {previewDates.slice(0, 5).map((date) => {
+                  const dateValue = new Date(`${date}T12:00:00`);
+                  const day = dateValue.toLocaleDateString(undefined, { weekday: "short" });
+                  return (
+                    <button
+                      className={previewDate === date ? "calendar-day active" : "calendar-day"}
+                      key={date}
+                      type="button"
+                      aria-label={`Choose ${dateValue.toLocaleDateString(undefined, { dateStyle: "full" })}`}
+                      aria-pressed={previewDate === date}
+                      onClick={() => {
+                        setPreviewDate(date);
+                        scrollToBooking("", date);
+                      }}
+                    >
+                      <small>{day}</small><b>{dateValue.getDate()}</b>
+                    </button>
+                  );
+                })}
               </div>
-              <div className="availability-row"><span><i /> Morning</span><strong>Available</strong></div>
-              <div className="availability-row"><span><i /> Afternoon</span><strong>Available</strong></div>
+              {(["morning", "afternoon"] as SlotPeriod[]).map((period) => {
+                const openSlots = availableCountForPeriod(period);
+                const status = availabilityLoading ? "Checking" : availabilityError || doctorLoadError ? "Unavailable" : doctors.length === 0 ? "No doctors" : openSlots === 0 ? "Fully booked" : `${openSlots} ${openSlots === 1 ? "slot" : "slots"} open`;
+                return <div className="availability-row" key={period}><span><i className={openSlots > 0 ? "" : "unavailable"} /> {period === "morning" ? "Morning" : "Afternoon"}</span><strong>{status}</strong></div>;
+              })}
             </div>
             <div className="hero-card-footer">
               <div><strong>{loadingDoctors ? "—" : doctors.length}</strong><span>{loadingDoctors ? "Loading specialists" : doctors.length === 1 ? "Specialist available" : "Specialists available"}</span></div>
@@ -281,9 +445,9 @@ function App() {
             </div>
           </aside>
         </div>
-      </section>
+      </section>}
 
-      <section className="highlight-strip" aria-label="Clinic highlights">
+      {currentPage === "home" && <section className="highlight-strip" aria-label="Clinic highlights">
         <div>
           <span className="highlight-icon"><Icon name="heart" /></span>
           <div><strong>No Account Required</strong><small>Request care without signing in</small></div>
@@ -300,9 +464,27 @@ function App() {
           <span className="highlight-icon"><Icon name="shield" /></span>
           <div><strong>Protected Details</strong><small>Privacy-conscious booking</small></div>
         </div>
-      </section>
+      </section>}
 
-      <section className="content-section specialties-section" id="specialties" aria-labelledby="specialties-title">
+      {currentPage !== "home" && <section className="page-welcome" aria-labelledby="page-title">
+        <p className="eyebrow"><span /> MEDITRACK PATIENT PORTAL</p>
+        <h1 id="page-title">{{
+          specialties: "Care that fits your needs.",
+          doctors: "Meet your care team.",
+          "how-it-works": "A clear path to your visit.",
+          book: "Request an appointment.",
+          home: "Welcome to MediTrack.",
+        }[currentPage]}</h1>
+        <p>{{
+          specialties: "Explore outpatient services and find the right next step for your health.",
+          doctors: "Browse the available specialists and choose who you would like to see.",
+          "how-it-works": "A simple, personal process from your request to clinic confirmation.",
+          book: "Share a few details and our team will contact you to confirm your visit.",
+          home: "Care, coordinated around you.",
+        }[currentPage]}</p>
+      </section>}
+
+      {currentPage === "specialties" && <section className="content-section specialties-section" aria-labelledby="specialties-title">
         <div className="section-heading">
           <div><p className="eyebrow">CARE & SERVICES</p><h2 id="specialties-title">Care for every stage of life.</h2></div>
           <p>Access thoughtful outpatient care for routine needs, ongoing concerns, and specialist guidance.</p>
@@ -317,9 +499,9 @@ function App() {
             </article>
           ))}
         </div>
-      </section>
+      </section>}
 
-      <section className="content-section doctors-section" id="doctors" aria-labelledby="doctors-title">
+      {currentPage === "doctors" && <section className="content-section doctors-section" aria-labelledby="doctors-title">
         <div className="section-heading doctors-heading">
           <div><p className="eyebrow">OUR CARE TEAM</p><h2 id="doctors-title">Meet your available doctors.</h2></div>
           <p>Choose a specialist below to pre-select their profile in the appointment form.</p>
@@ -345,7 +527,7 @@ function App() {
               <article className="doctor-card" key={doctor.id}>
                 <div className="doctor-avatar" aria-hidden="true"><Icon name="doctor" /></div>
                 <div className="doctor-card-copy">
-                  <span>Northstar Clinic</span>
+                  <span>MediTrack</span>
                   <h3>Dr. {doctor.fullName}</h3>
                   <p>{doctor.specialty}</p>
                 </div>
@@ -356,9 +538,9 @@ function App() {
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
-      <section className="content-section how-section" id="how-it-works" aria-labelledby="how-title">
+      {currentPage === "how-it-works" && <section className="content-section how-section" aria-labelledby="how-title">
         <div className="section-heading centered-heading">
           <p className="eyebrow">A SIMPLE PROCESS</p>
           <h2 id="how-title">How booking works.</h2>
@@ -369,9 +551,9 @@ function App() {
           <article><span>02</span><div className="step-icon"><Icon name="calendar" /></div><h3>Clinic team reviews</h3><p>We review availability and your requested time.</p></article>
           <article><span>03</span><div className="step-icon"><Icon name="check" /></div><h3>Receive confirmation</h3><p>We contact you with the confirmed visit details.</p></article>
         </div>
-      </section>
+      </section>}
 
-      <section className="booking-section" id="appointment-form" aria-labelledby="booking-title">
+      {currentPage === "book" && <section className="booking-section" id="appointment-form" aria-labelledby="booking-title">
         <div className="booking-inner">
           <aside className="patient-intro" id="clinic-help">
             <div className="intro-content">
@@ -410,19 +592,17 @@ function App() {
                 <div className="form-section-heading"><span>02</span><div><h2>Appointment details</h2><p>Choose your preferred visit.</p></div></div>
                 <div className="form-grid">
                   <label className="full-width"><span>Doctor <b>*</b></span>
-                    <select name="doctorId" required disabled={loadingDoctors || doctors.length === 0} value={selectedDoctorId} onChange={(event) => setSelectedDoctorId(event.target.value)}>
+                    <select name="doctorId" required disabled={loadingDoctors || doctors.length === 0} value={selectedDoctorId} onChange={(event) => { setSelectedDoctorId(event.target.value); setSelectedAppointmentTime(""); }}>
                       <option value="">{loadingDoctors ? "Loading doctors…" : doctors.length ? "Select a doctor" : "No doctors available"}</option>
                       {doctors.map((doctor) => <option key={doctor.id} value={doctor.id}>{doctor.fullName} · {doctor.specialty}</option>)}
                     </select>
                   </label>
                   {selectedDoctor && <div className="selected-doctor full-width"><span>Selected specialist</span><strong>{selectedDoctor.fullName}</strong><small>{selectedDoctor.specialty}</small></div>}
-                  <label><span>Preferred date <b>*</b></span><input name="appointmentDate" required type="date" min={todayForInput()} /></label>
+                  <label><span>Preferred date <b>*</b></span><input name="appointmentDate" required type="date" min={todayForInput()} max={previewDates[previewDates.length - 1]} value={selectedAppointmentDate} onChange={(event) => { setSelectedAppointmentDate(event.target.value); setSelectedAppointmentTime(""); }} /></label>
                   <label><span>Preferred time <b>*</b></span>
-                    <select name="appointmentTime" required defaultValue="">
-                      <option value="" disabled>Select a time</option>
-                      <option value="08:00">8:00 AM</option><option value="09:00">9:00 AM</option><option value="10:00">10:00 AM</option>
-                      <option value="11:00">11:00 AM</option><option value="13:00">1:00 PM</option><option value="14:00">2:00 PM</option>
-                      <option value="15:00">3:00 PM</option><option value="16:00">4:00 PM</option>
+                    <select name="appointmentTime" required disabled={!selectedDoctorId || !selectedAppointmentDate || availabilityLoading || availabilityError} value={selectedAppointmentTime} onChange={(event) => setSelectedAppointmentTime(event.target.value)}>
+                      <option value="">{!selectedDoctorId || !selectedAppointmentDate ? "Select a doctor and date first" : availabilityLoading ? "Checking availability…" : availabilityError ? "Availability unavailable" : selectedDoctorAvailableTimes.length ? "Select an available time" : "No times available on this date"}</option>
+                      {selectedDoctorAvailableTimes.map((time) => <option key={time} value={time}>{new Date(`2000-01-01T${time}:00`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</option>)}
                     </select>
                   </label>
                   <label className="full-width"><span>Reason for visit / chief complaint <b>*</b></span><textarea name="reason" required maxLength={2000} rows={5} placeholder="Briefly describe your symptoms or what you would like the doctor to review..." /></label>
@@ -442,14 +622,14 @@ function App() {
             </form>
           </div>
         </div>
-      </section>
+      </section>}
 
       <footer className="clinic-footer">
         <div className="footer-inner">
           <div className="footer-brand"><Brand /><p>Thoughtful outpatient care, coordinated around your needs.</p></div>
-          <div><h2>Clinic information</h2><p>Northstar Clinic</p><p>Location placeholder · City</p></div>
+          <div><h2>About MediTrack</h2><p>MediTrack Patient Portal</p><p>Clinic location · City</p></div>
           <div><h2>Clinic hours</h2><p>Monday–Friday · 8:00 AM–5:00 PM</p><p>Saturday · 9:00 AM–1:00 PM</p></div>
-          <div><h2>Quick links</h2><a href="#specialties">Specialties</a><a href="#doctors">Our Doctors</a><a href="#how-it-works">How It Works</a></div>
+          <div><h2>Quick links</h2><a href={pagePaths.specialties} onClick={(event) => { event.preventDefault(); navigateTo("specialties"); }}>Specialties</a><a href={pagePaths.doctors} onClick={(event) => { event.preventDefault(); navigateTo("doctors"); }}>Our Doctors</a><a href={pagePaths["how-it-works"]} onClick={(event) => { event.preventDefault(); navigateTo("how-it-works"); }}>How It Works</a><a href={pagePaths.book} onClick={(event) => { event.preventDefault(); navigateTo("book"); }}>Book an appointment</a></div>
           <p className="footer-privacy"><Icon name="lock" /> Public booking is account-free. Your details are protected and used for appointment coordination.</p>
         </div>
       </footer>

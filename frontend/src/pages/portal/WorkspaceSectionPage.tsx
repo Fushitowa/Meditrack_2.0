@@ -227,6 +227,7 @@ function initialsClass(color: string) {
 function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: PortalSection }) {
   const location = useLocation();
   const [query, setQuery] = useState("");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("meditrack-doctor-sidebar-collapsed") === "true");
   const [statusFilter, setStatusFilter] = useState("All statuses");
   const definition = useMemo(() => getDefinition(role, section), [role, section]);
   const navigation = getNavigation(role);
@@ -266,8 +267,8 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
   const secondaryCount = definition.rows.filter((row) => statistic.statuses.includes(row.status)).length;
 
   return (
-    <div className={`workspace-page ${isAdmin ? "workspace-admin" : "workspace-doctor"}`}>
-      <aside className="workspace-sidebar">
+    <div className={`workspace-page ${isAdmin ? "workspace-admin" : "workspace-doctor"}`} data-section={section}>
+      <aside className={`workspace-sidebar${!isAdmin && sidebarCollapsed ? " is-collapsed" : ""}`}>
         <Link
           aria-label={isAdmin ? "MediTrack admin workspace" : "MediTrack doctor workspace"}
           className="workspace-brand"
@@ -300,6 +301,24 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
             </NavLink>
           ))}
         </nav>
+
+        {!isAdmin && (
+          <button
+            aria-expanded={!sidebarCollapsed}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+            className="workspace-sidebar-toggle"
+            onClick={() => setSidebarCollapsed((current) => {
+              const next = !current;
+              localStorage.setItem("meditrack-doctor-sidebar-collapsed", String(next));
+              return next;
+            })}
+            title={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+            type="button"
+          >
+            <span aria-hidden="true">{sidebarCollapsed ? "›" : "‹"}</span>
+            <span className="workspace-sidebar-toggle-label">{sidebarCollapsed ? "Expand" : "Minimize sidebar"}</span>
+          </button>
+        )}
 
         <div className="workspace-sidebar-bottom">
           {isAdmin ? (
@@ -339,18 +358,36 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
             </div>
           </header>
 
+          {!isAdmin && section === "appointments" && (
+            <section className="doctor-section-intro doctor-appointments-intro">
+              <span className="doctor-section-intro-mark"><WorkspaceIconView name="appointments" /></span>
+              <div><span className="workspace-eyebrow">YOUR CARE DAY</span><h2>Appointment command center</h2><p>Review incoming requests, confirm visit details, and keep your schedule moving.</p></div>
+              <span className="doctor-live-pill"><i /> Live appointment requests</span>
+            </section>
+          )}
+
           {isAdmin && section === "doctors" ? (
             <DoctorManagementPanel />
           ) : section === "appointments" ? (
             <AppointmentManagementPanel />
           ) : (
             <>
-              <div className="workspace-preview-banner">
+              <div className={`workspace-preview-banner${!isAdmin ? " doctor-preview-banner" : ""}`}>
                 <span />
-                Preview data
-                <small>This view is read-only and uses sample data until Supabase is connected.</small>
+                {isAdmin ? "Preview data" : "Doctor workspace"}
+                <small>{isAdmin ? "This view is read-only and uses sample data until Supabase is connected." : "Patient assignments and clinical documentation appear here once they’re added to your care."}</small>
               </div>
 
+              {!isAdmin && definition.rows.length === 0 ? (
+                <section className="doctor-section-empty" aria-label={definition.title}>
+                  <span className="doctor-section-empty-icon"><WorkspaceIconView name={section === "records" ? "records" : "patients"} /></span>
+                  <span className="workspace-eyebrow">PERSONAL WORKSPACE</span>
+                  <h2>{section === "records" ? "Your clinical workspace is ready" : "Your patient list is ready"}</h2>
+                  <p>{section === "records" ? "Clinical documentation assigned to your care will be organized here, with each record easy to review when you need it." : "Patients assigned to your care will appear here, giving you a clear place to review your patient list."}</p>
+                  <Link to="/doctor/appointments" className="doctor-section-empty-link">{section === "records" ? "View appointments" : "Check appointments"}<WorkspaceIconView name="arrow" /></Link>
+                  <div className="doctor-section-empty-foot"><span><i /> Private workspace</span><span>Managed by your clinic</span></div>
+                </section>
+              ) : <>
               <section className="workspace-summary" aria-label={`${definition.title} summary`}>
                 <article><span>Records in preview</span><strong>{definition.rows.length}</strong><small>Displayed in this demo</small></article>
                 <article><span>{statistic.label}</span><strong>{secondaryCount}</strong><small>Based on current sample statuses</small></article>
@@ -422,6 +459,7 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
               </section>
 
               <footer className="workspace-page-footer"><span>© {new Date().getFullYear()} MediTrack</span><span>{roleTitle} · Preview only</span></footer>
+              </>}
             </>
           )}
         </div>

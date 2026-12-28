@@ -55,6 +55,7 @@ const navigation = [
 
 function DoctorDashboard() {
   const [patientSearch, setPatientSearch] = useState("");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("meditrack-doctor-sidebar-collapsed") === "true");
   const { pathname } = useLocation();
   const { profile } = useAuth();
   const doctorName = profile?.fullName || "Doctor";
@@ -84,7 +85,7 @@ function DoctorDashboard() {
 
   return (
     <div className="doctor-dashboard">
-      <aside className="doctor-sidebar">
+      <aside className={`doctor-sidebar${sidebarCollapsed ? " is-collapsed" : ""}`}>
         <Link className="doctor-brand" to="/doctor" aria-label="MediTrack doctor portal">
           <span className="doctor-brand-mark" aria-hidden="true">
             <svg viewBox="0 0 40 40" fill="none">
@@ -113,6 +114,22 @@ function DoctorDashboard() {
             </NavLink>
           ))}
         </nav>
+
+        <button
+          aria-expanded={!sidebarCollapsed}
+          aria-label={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+          className="doctor-sidebar-toggle"
+          onClick={() => setSidebarCollapsed((current) => {
+            const next = !current;
+            localStorage.setItem("meditrack-doctor-sidebar-collapsed", String(next));
+            return next;
+          })}
+          title={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+          type="button"
+        >
+          <span aria-hidden="true">{sidebarCollapsed ? "›" : "‹"}</span>
+          <span className="doctor-sidebar-toggle-label">{sidebarCollapsed ? "Expand" : "Minimize sidebar"}</span>
+        </button>
 
         <div className="doctor-sidebar-bottom">
           <div aria-label="Admin access is restricted" className="admin-portal-link" title="Admin access is restricted">
@@ -148,7 +165,10 @@ function DoctorDashboard() {
               <h1>Good morning, {doctorName}</h1>
               <p>Here’s your care schedule and patient follow-ups for today.</p>
             </div>
-            <span className="doctor-shift">Doctor preview</span>
+            <div className="doctor-heading-actions">
+              <Link className="doctor-primary-action" to="/doctor/appointments">View appointments <Icon name="arrow" /></Link>
+              <Link className="doctor-secondary-action" to="/doctor/records">Clinical records</Link>
+            </div>
           </section>
 
           <div className="doctor-preview-note">
@@ -176,7 +196,7 @@ function DoctorDashboard() {
             <section className="doctor-panel doctor-appointments" id="doctor-appointments">
               <div className="doctor-panel-heading">
                 <div><h2>Today’s appointments</h2><p>{today}</p></div>
-                <a href="#doctor-appointments" className="doctor-text-link">Full schedule <Icon name="arrow" /></a>
+                <Link to="/doctor/appointments" className="doctor-text-link">Full schedule <Icon name="arrow" /></Link>
               </div>
               <div className="doctor-appointment-list">
                 {visibleAppointments.map((appointment) => (
@@ -191,7 +211,12 @@ function DoctorDashboard() {
                   </article>
                 ))}
                 {visibleAppointments.length === 0 && (
-                  <p className="doctor-empty-state">{patientSearch ? `No appointments match “${patientSearch}”.` : "No appointments yet."}</p>
+                  <div className="doctor-empty-state">
+                    <span className="doctor-empty-icon"><Icon name="calendar" /></span>
+                    <strong>{patientSearch ? "No matching appointments" : "Your schedule is clear"}</strong>
+                    <span>{patientSearch ? `No visits match “${patientSearch}”.` : "New appointment requests will appear here when they are assigned to you."}</span>
+                    {!patientSearch && <Link to="/doctor/appointments">Open appointment schedule <Icon name="arrow" /></Link>}
+                  </div>
                 )}
               </div>
             </section>
@@ -209,9 +234,9 @@ function DoctorDashboard() {
                     <time>{item.due}</time>
                   </article>
                 ))}
-                {followUps.length === 0 && <p className="doctor-empty-state">No follow-ups yet.</p>}
+                {followUps.length === 0 && <div className="doctor-empty-state compact"><span className="doctor-empty-icon"><Icon name="records" /></span><strong>Nothing needs your attention</strong><span>Clinical follow-ups will be listed here.</span></div>}
               </div>
-              <a className="doctor-list-footer" href="#doctor-notes">Review clinical notes <Icon name="arrow" /></a>
+              <Link className="doctor-list-footer" to="/doctor/records">Review clinical notes <Icon name="arrow" /></Link>
             </section>
           </div>
 
@@ -237,7 +262,7 @@ function DoctorDashboard() {
                 </article>
               ))}
               {visiblePatients.length === 0 && (
-                <p className="doctor-empty-state">{patientSearch ? `No patients match “${patientSearch}”.` : "No patients yet."}</p>
+                <div className="doctor-empty-state patient-empty"><span className="doctor-empty-icon"><Icon name="patients" /></span><strong>{patientSearch ? "No matching patients" : "Your patient list is ready"}</strong><span>{patientSearch ? `No patients match “${patientSearch}”.` : "Patients assigned to your care will appear here."}</span>{!patientSearch && <Link to="/doctor/patients">Open patient list <Icon name="arrow" /></Link>}</div>
               )}
             </div>
           </section>
