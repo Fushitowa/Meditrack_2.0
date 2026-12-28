@@ -98,6 +98,24 @@ function DoctorDashboard() {
           <span className="doctor-brand-label">DOCTOR</span>
         </Link>
 
+        <button
+          aria-expanded={!sidebarCollapsed}
+          aria-label={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+          className="doctor-sidebar-toggle"
+          onClick={() => setSidebarCollapsed((current) => {
+            const next = !current;
+            localStorage.setItem("meditrack-doctor-sidebar-collapsed", String(next));
+            return next;
+          })}
+          title={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+          type="button"
+        >
+          <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">
+            <rect x="3" y="3.5" width="18" height="17" rx="2.5" />
+            <path d="M9 4v16m8-12-4 4 4 4" className={sidebarCollapsed ? "toggle-arrow-expanded" : ""} />
+          </svg>
+        </button>
+
         <nav className="doctor-nav" aria-label="Doctor portal">
           <span className="doctor-nav-label">MY WORKSPACE</span>
           {navigation.map((item) => (
@@ -114,22 +132,6 @@ function DoctorDashboard() {
             </NavLink>
           ))}
         </nav>
-
-        <button
-          aria-expanded={!sidebarCollapsed}
-          aria-label={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-          className="doctor-sidebar-toggle"
-          onClick={() => setSidebarCollapsed((current) => {
-            const next = !current;
-            localStorage.setItem("meditrack-doctor-sidebar-collapsed", String(next));
-            return next;
-          })}
-          title={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-          type="button"
-        >
-          <span aria-hidden="true">{sidebarCollapsed ? "›" : "‹"}</span>
-          <span className="doctor-sidebar-toggle-label">{sidebarCollapsed ? "Expand" : "Minimize sidebar"}</span>
-        </button>
 
         <div className="doctor-sidebar-bottom">
           <div aria-label="Admin access is restricted" className="admin-portal-link" title="Admin access is restricted">

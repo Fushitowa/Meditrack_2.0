@@ -285,6 +285,26 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
           <span className="workspace-role-label">{isAdmin ? "ADMIN" : "DOCTOR"}</span>
         </Link>
 
+        {!isAdmin && (
+          <button
+            aria-expanded={!sidebarCollapsed}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+            className="workspace-sidebar-toggle"
+            onClick={() => setSidebarCollapsed((current) => {
+              const next = !current;
+              localStorage.setItem("meditrack-doctor-sidebar-collapsed", String(next));
+              return next;
+            })}
+            title={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+            type="button"
+          >
+            <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">
+              <rect x="3" y="3.5" width="18" height="17" rx="2.5" />
+              <path d="M9 4v16m8-12-4 4 4 4" className={sidebarCollapsed ? "toggle-arrow-expanded" : ""} />
+            </svg>
+          </button>
+        )}
+
         <nav className="workspace-navigation" aria-label={isAdmin ? "Admin portal" : "Doctor portal"}>
           <span className="workspace-nav-label">{isAdmin ? "WORKSPACE" : "MY WORKSPACE"}</span>
           {navigation.map((item) => (
@@ -301,24 +321,6 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
             </NavLink>
           ))}
         </nav>
-
-        {!isAdmin && (
-          <button
-            aria-expanded={!sidebarCollapsed}
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-            className="workspace-sidebar-toggle"
-            onClick={() => setSidebarCollapsed((current) => {
-              const next = !current;
-              localStorage.setItem("meditrack-doctor-sidebar-collapsed", String(next));
-              return next;
-            })}
-            title={sidebarCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-            type="button"
-          >
-            <span aria-hidden="true">{sidebarCollapsed ? "›" : "‹"}</span>
-            <span className="workspace-sidebar-toggle-label">{sidebarCollapsed ? "Expand" : "Minimize sidebar"}</span>
-          </button>
-        )}
 
         <div className="workspace-sidebar-bottom">
           {isAdmin ? (
