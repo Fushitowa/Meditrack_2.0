@@ -21,6 +21,7 @@ export interface UserProfile {
   lastName: string;
   role: UserRole;
   specialty: string | null;
+  specialties: string[];
   avatarPath: string | null;
   avatarUrl: string | null;
 }
@@ -29,7 +30,7 @@ export interface DoctorProfileUpdate {
   firstName: string;
   middleName: string;
   lastName: string;
-  specialty: string;
+  specialties: string[];
   avatarFile?: File | null;
   removeAvatar?: boolean;
 }
@@ -97,8 +98,9 @@ async function loadProfile(userId: string): Promise<UserProfile> {
   }
 
   let specialty: string | null = null;
+  let specialties: string[] = [];
   if (data.role === "doctor") {
-    const { data: doctorData, error: doctorError } = await getSupabaseClient()
+    const { data: doctorData, error: doctorError } = await supabase
       .from("doctors")
       .select("specialty")
       .eq("profile_id", data.id)
@@ -108,6 +110,15 @@ async function loadProfile(userId: string): Promise<UserProfile> {
       throw new Error("This doctor account has no specialty profile. Contact your administrator.");
     }
     specialty = doctorData.specialty;
+    specialties = specialty.split(",").map((item) => item.trim()).filter(Boolean);
+    const { data: specialtyData } = await supabase
+      .from("doctors")
+      .select("specialties")
+      .eq("profile_id", data.id)
+      .maybeSingle();
+    if (Array.isArray(specialtyData?.specialties)) {
+      specialties = specialtyData.specialties.filter((item): item is string => typeof item === "string");
+    }
   }
 
   return {
@@ -119,6 +130,7 @@ async function loadProfile(userId: string): Promise<UserProfile> {
     lastName,
     role: data.role,
     specialty,
+    specialties,
     avatarPath,
     avatarUrl,
   };
@@ -232,7 +244,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const firstName = details.firstName.trim();
     const middleName = details.middleName.trim();
     const lastName = details.lastName.trim();
-    const specialty = details.specialty.trim();
+    const specialties = [...new Set(details.specialties.map((item) => item.trim()).filter(Boolean))];
+    const specialty = specialties.join(", ");
     const fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
     let avatarPath = details.removeAvatar ? null : current.avatarPath;
 
@@ -256,7 +269,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       p_first_name: firstName,
       p_middle_name: middleName,
       p_last_name: lastName,
-      p_specialty: specialty,
+      p_specialties: specialties,
       p_avatar_path: avatarPath,
     });
     if (updateError) {
@@ -275,7 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       avatarUrl = signedAvatar?.signedUrl ?? null;
     }
     setProfile((loaded) => loaded?.role === "doctor"
-      ? { ...loaded, fullName, firstName, middleName, lastName, specialty, avatarPath, avatarUrl }
+      ? { ...loaded, fullName, firstName, middleName, lastName, specialty, specialties, avatarPath, avatarUrl }
       : loaded);
   }, [profile]);
 

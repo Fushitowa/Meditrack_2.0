@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { SignOutButton } from "../../auth/AuthRoutes";
 import { useAuth } from "../../auth/AuthProvider";
+import { DOCTOR_SPECIALTIES, normalizeDoctorSpecialties } from "../../data/doctorSpecialties";
 import "../../assets/styles/DoctorDashboard.css";
 import { appointments as previewAppointments, patients as previewPatients } from "../../data/previewData";
 
@@ -63,14 +64,15 @@ function DoctorDashboard() {
   const [profileFirstNameDraft, setProfileFirstNameDraft] = useState(profile?.firstName ?? "");
   const [profileMiddleNameDraft, setProfileMiddleNameDraft] = useState(profile?.middleName ?? "");
   const [profileLastNameDraft, setProfileLastNameDraft] = useState(profile?.lastName ?? "");
-  const [profileSpecialtyDraft, setProfileSpecialtyDraft] = useState(profile?.specialty ?? "");
+  const [profileSpecialtiesDraft, setProfileSpecialtiesDraft] = useState(profile?.specialties ?? []);
+  const [specialtyDropdownOpen, setSpecialtyDropdownOpen] = useState(false);
   const [profilePhotoFile, setProfilePhotoFile] = useState<File | null>(null);
   const [removeProfilePhoto, setRemoveProfilePhoto] = useState(false);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(profile?.avatarUrl ?? null);
   const [profileSaveError, setProfileSaveError] = useState<string | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
   const doctorName = profile?.fullName || "Doctor";
-  const doctorSpecialty = profile?.specialty || "Clinician";
+  const doctorSpecialty = profile?.specialties?.join(", ") || profile?.specialty || "Clinician";
   const doctorInitials = doctorName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const activeSection = navigation.find((item) => item.to === pathname)?.label ?? "Overview";
   const today = new Intl.DateTimeFormat("en", {
@@ -102,9 +104,15 @@ function DoctorDashboard() {
     .filter((patient) => `${patient.name} ${patient.id} ${patient.condition}`
       .toLowerCase()
       .includes(patientSearch.toLowerCase()));
+  const specialtyChoices = [...new Set([...DOCTOR_SPECIALTIES, ...profileSpecialtiesDraft])];
 
   async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (profileSpecialtiesDraft.length === 0) {
+      setProfileSaveError("Select at least one specialty.");
+      setSpecialtyDropdownOpen(true);
+      return;
+    }
     setProfileSaving(true);
     setProfileSaveError(null);
     try {
@@ -112,7 +120,7 @@ function DoctorDashboard() {
         firstName: profileFirstNameDraft,
         middleName: profileMiddleNameDraft,
         lastName: profileLastNameDraft,
-        specialty: profileSpecialtyDraft,
+        specialties: profileSpecialtiesDraft,
         avatarFile: profilePhotoFile,
         removeAvatar: removeProfilePhoto,
       });
@@ -206,7 +214,8 @@ function DoctorDashboard() {
                     setProfileFirstNameDraft(profile?.firstName ?? "");
                     setProfileMiddleNameDraft(profile?.middleName ?? "");
                     setProfileLastNameDraft(profile?.lastName ?? "");
-                    setProfileSpecialtyDraft(doctorSpecialty);
+                    setProfileSpecialtiesDraft(normalizeDoctorSpecialties(profile?.specialties ?? profile?.specialty?.split(",") ?? []));
+                    setSpecialtyDropdownOpen(false);
                     setProfilePhotoFile(null);
                     setRemoveProfilePhoto(false);
                     setProfileSaveError(null);
@@ -263,7 +272,28 @@ function DoctorDashboard() {
                   <label>Middle name<input autoComplete="additional-name" maxLength={80} onChange={(event) => setProfileMiddleNameDraft(event.target.value)} value={profileMiddleNameDraft} /></label>
                   <label>Last name<input autoComplete="family-name" maxLength={80} onChange={(event) => setProfileLastNameDraft(event.target.value)} required value={profileLastNameDraft} /></label>
                 </div>
-                <label>Specialty<input maxLength={120} minLength={2} onChange={(event) => setProfileSpecialtyDraft(event.target.value)} required value={profileSpecialtyDraft} /></label>
+                <div className="doctor-specialty-picker">
+                  <span className="doctor-specialty-label">Specialties <small>Select all that apply</small></span>
+                  <button aria-expanded={specialtyDropdownOpen} aria-haspopup="true" className="doctor-specialty-trigger" onClick={() => setSpecialtyDropdownOpen((open) => !open)} type="button">
+                    <span>{profileSpecialtiesDraft.length ? `${profileSpecialtiesDraft.length} selected` : "Choose specialties"}</span>
+                    <svg aria-hidden="true" className={specialtyDropdownOpen ? "is-open" : ""} fill="none" viewBox="0 0 20 20"><path d="m5 7.5 5 5 5-5" /></svg>
+                  </button>
+                  {specialtyDropdownOpen && (
+                    <div aria-label="Available doctor specialties" className="doctor-specialty-options" role="group">
+                      {specialtyChoices.map((specialty) => (
+                        <label className="doctor-specialty-option" key={specialty}>
+                          <input checked={profileSpecialtiesDraft.includes(specialty)} onChange={() => setProfileSpecialtiesDraft((current) => current.includes(specialty) ? current.filter((item) => item !== specialty) : [...current, specialty])} type="checkbox" />
+                          <span>{specialty}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  {profileSpecialtiesDraft.length > 0 && (
+                    <div aria-label="Selected specialties" className="doctor-specialty-chips">
+                      {profileSpecialtiesDraft.map((specialty) => <button aria-label={`Remove ${specialty}`} key={specialty} onClick={() => setProfileSpecialtiesDraft((current) => current.filter((item) => item !== specialty))} type="button">{specialty}<span aria-hidden="true">×</span></button>)}
+                    </div>
+                  )}
+                </div>
                 {profileSaveError && <p className="doctor-profile-error" role="alert">{profileSaveError}</p>}
                 <div className="doctor-profile-form-actions"><button className="doctor-profile-cancel" onClick={() => setProfileEditorOpen(false)} type="button">Cancel</button><button className="doctor-profile-save" disabled={profileSaving} type="submit">{profileSaving ? "Saving…" : "Save changes"}</button></div>
               </form>
