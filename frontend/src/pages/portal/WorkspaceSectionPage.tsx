@@ -228,6 +228,7 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
   const location = useLocation();
   const [query, setQuery] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem("meditrack-workspace-sidebar-collapsed") === "true");
+  const [createDoctorOpen, setCreateDoctorOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState("All statuses");
   const definition = useMemo(() => getDefinition(role, section), [role, section]);
   const navigation = getNavigation(role);
@@ -321,13 +322,6 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
         </nav>
 
         <div className="workspace-sidebar-bottom">
-          {isAdmin && (
-            <Link aria-label="Manage doctor accounts" className="workspace-switch" to="/admin/doctors">
-              <WorkspaceIconView name="doctors" />
-              <span>Manage doctor accounts</span>
-              <WorkspaceIconView name="arrow" />
-            </Link>
-          )}
           <SignOutButton className="workspace-sidebar-sign-out" />
         </div>
       </aside>
@@ -350,6 +344,7 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
               <h1>{definition.title}</h1>
               <p>{definition.description}</p>
             </div>
+            {isAdmin && section === "doctors" && <button className="workspace-add-doctor-button" onClick={() => setCreateDoctorOpen(true)} type="button"><span aria-hidden="true">＋</span>Add doctor</button>}
           </header>
 
           {!isAdmin && section === "appointments" && (
@@ -361,7 +356,7 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
           )}
 
           {isAdmin && section === "doctors" ? (
-            <DoctorManagementPanel />
+            <DoctorManagementPanel createOpen={createDoctorOpen} onCreateOpenChange={setCreateDoctorOpen} />
           ) : section === "appointments" ? (
             <AppointmentManagementPanel />
           ) : (

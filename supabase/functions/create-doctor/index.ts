@@ -70,9 +70,15 @@ Deno.serve(async (request) => {
 
   const fullName = requestBody.fullName.trim();
   const specialty = requestBody.specialty.trim();
+  const specialties = [...new Map(
+    specialty.split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .map((item) => [item.toLowerCase(), item]),
+  ).values()];
   const email = requestBody.email.trim().toLowerCase();
   const password = requestBody.password;
-  if (!fullName || fullName.length > 120 || !specialty || specialty.length > 120) {
+  if (!fullName || fullName.length > 120 || !specialties.length || specialty.length > 120 || specialties.some((item) => item.length > 120)) {
     return jsonResponse({ error: "Enter a name and specialty of 1–120 characters." }, 400);
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
@@ -108,6 +114,7 @@ Deno.serve(async (request) => {
     : await supabase.from("doctors").insert({
       profile_id: createdUser.user.id,
       specialty,
+      specialties,
     });
 
   if (profileSaveFailed || saveDoctorError) {
