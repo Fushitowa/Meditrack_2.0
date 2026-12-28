@@ -265,7 +265,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    const { error: updateError } = await supabase.rpc("update_own_doctor_profile", {
+    const { error: updateError } = await supabase.rpc("update_doctor_profile_details", {
       p_first_name: firstName,
       p_middle_name: middleName,
       p_last_name: lastName,
@@ -273,7 +273,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       p_avatar_path: avatarPath,
     });
     if (updateError) {
-      if (/update_own_doctor_profile|function .* does not exist|schema cache/i.test(updateError.message)) {
+      if (updateError.code === "PGRST202" || updateError.code === "PGRST203") {
         throw new Error("Doctor profile updates aren’t configured in Supabase yet. Apply the pending doctor profile migrations, then try again.");
       }
       throw updateError;

@@ -330,20 +330,29 @@ function WorkspaceSectionPage({ role, section }: { role: PortalRole; section: Po
               <WorkspaceIconView name="arrow" />
             </Link>
           )}
-          <div className="workspace-user">
-            <span className={`workspace-avatar ${isAdmin ? "avatar-teal" : "avatar-blue"}`}>{!isAdmin && profile?.avatarUrl ? <img alt="" src={profile.avatarUrl} /> : profileInitials}</span>
-            <span><strong>{profileName}</strong><small>{profileLabel}</small></span>
-            <SignOutButton className="workspace-sign-out" />
-          </div>
+          {!isAdmin && <SignOutButton className="workspace-doctor-sidebar-sign-out" />}
+          {isAdmin && (
+            <div className="workspace-user">
+              <span className="workspace-avatar avatar-teal">{profileInitials}</span>
+              <span><strong>{profileName}</strong><small>{profileLabel}</small></span>
+              <SignOutButton className="workspace-sign-out" />
+            </div>
+          )}
         </div>
       </aside>
 
       <main className="workspace-main">
         <header className="workspace-topbar">
           <div className="workspace-breadcrumb"><span>{roleTitle}</span><span>/</span><strong>{currentNav?.title ?? definition.title}</strong></div>
-          <Link className="workspace-back-link" to={isAdmin ? "/admin" : "/doctor"}>
-            Back to overview <WorkspaceIconView name="arrow" />
-          </Link>
+          <div className="workspace-topbar-actions">
+            {isAdmin && <Link className="workspace-back-link" to="/admin">Back to overview <WorkspaceIconView name="arrow" /></Link>}
+            {!isAdmin && (
+              <div className="workspace-doctor-header-profile">
+                <span className="workspace-avatar avatar-blue">{profile?.avatarUrl ? <img alt="" src={profile.avatarUrl} /> : profileInitials}</span>
+                <span className="workspace-doctor-header-copy"><strong>{profileName}</strong><small>{profileLabel}</small></span>
+              </div>
+            )}
+          </div>
         </header>
 
         <div className="workspace-content">

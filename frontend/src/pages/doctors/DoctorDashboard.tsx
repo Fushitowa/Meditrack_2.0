@@ -66,6 +66,7 @@ function DoctorDashboard() {
   const [profileLastNameDraft, setProfileLastNameDraft] = useState(profile?.lastName ?? "");
   const [profileSpecialtiesDraft, setProfileSpecialtiesDraft] = useState(profile?.specialties ?? []);
   const [specialtyDropdownOpen, setSpecialtyDropdownOpen] = useState(false);
+  const [specialtySearch, setSpecialtySearch] = useState("");
   const [profilePhotoFile, setProfilePhotoFile] = useState<File | null>(null);
   const [removeProfilePhoto, setRemoveProfilePhoto] = useState(false);
   const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(profile?.avatarUrl ?? null);
@@ -105,6 +106,7 @@ function DoctorDashboard() {
       .toLowerCase()
       .includes(patientSearch.toLowerCase()));
   const specialtyChoices = [...new Set([...DOCTOR_SPECIALTIES, ...profileSpecialtiesDraft])];
+  const visibleSpecialtyChoices = specialtyChoices.filter((specialty) => specialty.toLowerCase().includes(specialtySearch.trim().toLowerCase()));
 
   async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -216,6 +218,7 @@ function DoctorDashboard() {
                     setProfileLastNameDraft(profile?.lastName ?? "");
                     setProfileSpecialtiesDraft(normalizeDoctorSpecialties(profile?.specialties ?? profile?.specialty?.split(",") ?? []));
                     setSpecialtyDropdownOpen(false);
+                    setSpecialtySearch("");
                     setProfilePhotoFile(null);
                     setRemoveProfilePhoto(false);
                     setProfileSaveError(null);
@@ -274,18 +277,25 @@ function DoctorDashboard() {
                 </div>
                 <div className="doctor-specialty-picker">
                   <span className="doctor-specialty-label">Specialties <small>Select all that apply</small></span>
-                  <button aria-expanded={specialtyDropdownOpen} aria-haspopup="true" className="doctor-specialty-trigger" onClick={() => setSpecialtyDropdownOpen((open) => !open)} type="button">
+                  <button aria-expanded={specialtyDropdownOpen} aria-haspopup="true" className="doctor-specialty-trigger" onClick={() => { setSpecialtyDropdownOpen((open) => !open); setSpecialtySearch(""); }} type="button">
                     <span>{profileSpecialtiesDraft.length ? `${profileSpecialtiesDraft.length} selected` : "Choose specialties"}</span>
                     <svg aria-hidden="true" className={specialtyDropdownOpen ? "is-open" : ""} fill="none" viewBox="0 0 20 20"><path d="m5 7.5 5 5 5-5" /></svg>
                   </button>
                   {specialtyDropdownOpen && (
                     <div aria-label="Available doctor specialties" className="doctor-specialty-options" role="group">
-                      {specialtyChoices.map((specialty) => (
-                        <label className="doctor-specialty-option" key={specialty}>
-                          <input checked={profileSpecialtiesDraft.includes(specialty)} onChange={() => setProfileSpecialtiesDraft((current) => current.includes(specialty) ? current.filter((item) => item !== specialty) : [...current, specialty])} type="checkbox" />
-                          <span>{specialty}</span>
-                        </label>
-                      ))}
+                      <label className="doctor-specialty-search">
+                        <Icon name="search" />
+                        <input aria-label="Search specialties" onChange={(event) => setSpecialtySearch(event.target.value)} placeholder="Search specialties" value={specialtySearch} />
+                      </label>
+                      <div className="doctor-specialty-options-list">
+                        {visibleSpecialtyChoices.map((specialty) => (
+                          <label className="doctor-specialty-option" key={specialty}>
+                            <input checked={profileSpecialtiesDraft.includes(specialty)} onChange={() => setProfileSpecialtiesDraft((current) => current.includes(specialty) ? current.filter((item) => item !== specialty) : [...current, specialty])} type="checkbox" />
+                            <span>{specialty}</span>
+                          </label>
+                        ))}
+                        {visibleSpecialtyChoices.length === 0 && <p className="doctor-specialty-no-results">No specialties match “{specialtySearch}”.</p>}
+                      </div>
                     </div>
                   )}
                   {profileSpecialtiesDraft.length > 0 && (
